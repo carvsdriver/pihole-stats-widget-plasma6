@@ -1,0 +1,22 @@
+{
+    "KPackageStructure": "Plasma/Applet",
+    "X-Plasma-API-Minimum-Version": "6.0",
+    "X-Plasma-API": "declarativeappletscript",
+    "X-Plasma-MainScript": "ui/main.qml",
+    "X-Plasma-Provides": "PopupApplet",
+    "X-Plasma-HasCompactRepresentation": true,
+    "X-Plasma-HasFullRepresentation": true,
+    "KPlugin": {
+        "Id": "pihole-widget-kde-v2",
+        "Name": "Pi-hole Widget v2",
+        "Description": "Plasma 6 widget for Pi-hole statistics",
+        "Version": "2.0",
+        "License": "GPL-3.0-or-later",
+        "Authors": [
+            {
+                "Name": "Dave Carey",
+                "Email": "carvsdriver@gmail.com"
+            }
+        ]
+    }
+}

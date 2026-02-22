@@ -6,9 +6,12 @@ Item {
     //
     // Inputs from FullView
     //
-    property int bucketCount: 0
-    property real barWidth: 4
-    property real barGap: 1
+    property int  bucketCount: 0
+    property real barWidth:    4
+    property real barGap:      1
+
+    // make sure hour labels stay aligned with bars by giving them the same xOffset
+    property real xOffset: 0
 
     //
     // Pi-hole uses 10-minute buckets → 6 buckets per hour
@@ -27,8 +30,8 @@ Item {
             var ctx = getContext("2d")
             ctx.clearRect(0, 0, width, height)
 
-            ctx.fillStyle = "#FFFFFF"
-            ctx.font = "10px sans-serif"
+            ctx.fillStyle = "rgba(255,255,255,0.55)"
+            ctx.font      = "10px sans-serif"
 
             if (bucketCount <= 0)
                 return
@@ -40,32 +43,38 @@ Item {
             // Each bucket is 10 minutes. bucketCount buckets ago from now
             // is the start of the history window.
             //
-            var now = new Date()
-            var startMs = now.getTime() - (bucketCount * 10 * 60 * 1000)
+            var now       = new Date()
+            var startMs   = now.getTime() - (bucketCount * 10 * 60 * 1000)
             var startDate = new Date(startMs)
             var startHour = startDate.getHours()
 
             //
-            // Draw hour labels every hour
+            // Draw hour labels every even hour, offset by xOffset so they
+            // sit under the correct bars (not under the Y-axis column).
             //
             var totalHours = Math.floor(bucketCount / bucketsPerHour)
 
             for (var h = 0; h <= totalHours; h++) {
-                var x = h * bucketsPerHour * bucketPixel
+                var x = xOffset + h * bucketsPerHour * bucketPixel
 
                 // Keep labels inside the visible area
                 if (x < 0 || x > width)
                     continue
 
                 var clockHour = (startHour + h) % 24
+
+                if (clockHour % 2 !== 0)
+                    continue
+
                 var label = (clockHour < 10 ? "0" + clockHour : "" + clockHour) + ":00"
                 ctx.fillText(label, x, 12)
             }
         }
 
-        onWidthChanged: requestPaint()
+        onWidthChanged:  requestPaint()
         onHeightChanged: requestPaint()
     }
 
     onBucketCountChanged: canvas.requestPaint()
+    onXOffsetChanged:     canvas.requestPaint()
 }

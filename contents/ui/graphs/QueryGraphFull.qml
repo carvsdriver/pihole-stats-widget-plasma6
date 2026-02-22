@@ -17,6 +17,10 @@ Canvas {
     property real barWidth: 4
     property real barGap: 1
 
+    // --- Y-axis label column width ---
+    // Increase if labels are clipped; decrease to give more room to bars.
+    property real yAxisWidth: 42
+
     property real dpr: Screen.devicePixelRatio
 
     onQueryBucketsChanged: requestPaint()
@@ -38,9 +42,7 @@ Canvas {
         ctx.clearRect(0, 0, width, height)
 
         //
-        // Compute max fresh every paint so stale maxValue never causes
-        // incorrect scaling (onQueryBucketsChanged may not fire reliably
-        // for var property updates).
+        // Compute raw max across all buckets.
         //
         var maxVal = 1
         for (var j = 0; j < queryBuckets.length; j++) {
@@ -50,13 +52,55 @@ Canvas {
             if (tj > maxVal) maxVal = tj
         }
 
-        if (maxVal <= 0)
+        //
+        // Round maxVal up to a "nice" axis ceiling so grid lines land on
+        // round numbers (e.g. 0 / 400 / 800 / 1,200 / 1,600).
+        //
+        var gridTicks = 4
+        var rawStep   = maxVal / gridTicks
+        var mag       = Math.pow(10,
+                            Math.floor(Math.log(Math.max(rawStep, 1)) / Math.LN10))
+        var niceStep  = Math.ceil(rawStep / mag) * mag
+        var axisMax   = niceStep * gridTicks
+
+        if (axisMax <= 0)
             return
 
         //
-        // FullView draws left → right
+        // Bar area starts after the Y-axis label column.
         //
-        var x = 0
+        var barX0 = yAxisWidth
+
+        ctx.font         = "10px sans-serif"
+        ctx.textAlign    = "right"
+        ctx.textBaseline = "middle"
+
+        for (var g = 0; g <= gridTicks; g++) {
+            var gy = height - (g / gridTicks) * height
+
+            var labelY = Math.min(Math.max(gy, 6), height - 6)
+
+            ctx.strokeStyle = "rgba(255,255,255,0.12)"
+            ctx.lineWidth   = 1
+            ctx.beginPath()
+            ctx.moveTo(barX0, gy)
+            ctx.lineTo(width,  gy)
+            ctx.stroke()
+
+            // Y-axis value label (right-aligned, just left of the bar area)
+            var val = g * niceStep
+            var label = val < 1000
+                ? "" + val
+                : Math.floor(val / 1000) + "," + ("000" + (val % 1000)).slice(-3)
+
+            ctx.fillStyle = "rgba(255,255,255,0.55)"
+            ctx.fillText(label, barX0 - 4, labelY)
+        }
+
+        //
+        // --- Bars (left → right, oldest → newest) ---
+        //
+        var x = barX0
 
         for (var i = 0; i < queryBuckets.length; i++) {
             var b = queryBuckets[i]
@@ -68,7 +112,7 @@ Canvas {
 
             var total = forwarded + cached + blocked + other
 
-            var totalH = (total / maxVal) * height
+            var totalH = (total / axisMax) * height
 
             var fH = total === 0 ? 0 : (forwarded / total) * totalH
             var cH = total === 0 ? 0 : (cached    / total) * totalH
@@ -77,22 +121,22 @@ Canvas {
 
             var y = height
 
-            // other
+            // other (grey)
             ctx.fillStyle = "#9E9E9E"
             ctx.fillRect(x, y - oH, barWidth, oH)
             y -= oH
 
-            // blocked
+            // blocked (red)
             ctx.fillStyle = "#F44336"
             ctx.fillRect(x, y - bH, barWidth, bH)
             y -= bH
 
-            // cached
+            // cached (blue)
             ctx.fillStyle = "#2196F3"
             ctx.fillRect(x, y - cH, barWidth, cH)
             y -= cH
 
-            // forwarded
+            // forwarded (green)
             ctx.fillStyle = "#4CAF50"
             ctx.fillRect(x, y - fH, barWidth, fH)
 

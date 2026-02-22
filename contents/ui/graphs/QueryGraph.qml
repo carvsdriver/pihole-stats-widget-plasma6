@@ -48,10 +48,19 @@ Canvas {
         if (maxVal <= 0)
             return
 
-        var x = width - barWidth
+        //
+        // Scale bar width to fill the full canvas so there is no dead
+        // space on either side regardless of the widget's allocated width.
+        // barGap is treated as a minimum gap between bars.
+        //
+        var n    = queryBuckets.length
+        var step = width / n                        // px per bar slot (float)
+        var bw   = Math.max(1, step - barGap)       // effective bar width
 
-        for (var i = queryBuckets.length - 1; i >= 0; i--) {
+        // Draw left → right (oldest to newest)
+        for (var i = 0; i < n; i++) {
             var b = queryBuckets[i]
+            var x = i * step
 
             var forwarded = b.forwarded || 0
             var cached    = b.cached    || 0
@@ -69,29 +78,24 @@ Canvas {
 
             var y = height
 
-            // other
+            // other (grey)
             ctx.fillStyle = "#9E9E9E"
-            ctx.fillRect(x, y - oH, barWidth, oH)
+            ctx.fillRect(x, y - oH, bw, oH)
             y -= oH
 
-            // blocked
+            // blocked (red)
             ctx.fillStyle = "#F44336"
-            ctx.fillRect(x, y - bH, barWidth, bH)
+            ctx.fillRect(x, y - bH, bw, bH)
             y -= bH
 
-            // cached
+            // cached (blue)
             ctx.fillStyle = "#2196F3"
-            ctx.fillRect(x, y - cH, barWidth, cH)
+            ctx.fillRect(x, y - cH, bw, cH)
             y -= cH
 
-            // forwarded
+            // forwarded (green)
             ctx.fillStyle = "#4CAF50"
-            ctx.fillRect(x, y - fH, barWidth, fH)
-            y -= fH
-
-            x -= (barWidth + barGap)
-            if (x + barWidth < 0)
-                break
+            ctx.fillRect(x, y - fH, bw, fH)
         }
     }
 }

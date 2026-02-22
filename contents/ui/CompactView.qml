@@ -1,5 +1,4 @@
 import QtQuick 2.15
-import QtQuick.Layouts 1.15
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import "graphs"
@@ -38,18 +37,12 @@ MouseArea {
     //
     // --- Graph Container ---
     //
-    ColumnLayout {
+    QueryGraph {
+        id: queryGraph
         anchors.fill: parent
-        spacing: 4
 
         // Hide graph when in error state
         opacity: rootItem.lastError === "" ? 1 : 0
-
-        QueryGraph {
-            id: queryGraph
-            Layout.fillWidth: true
-            Layout.fillHeight: true
-        }
     }
 
     //

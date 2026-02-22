@@ -9,10 +9,21 @@ import "graphs"
 PlasmaExtras.Representation {
     id: fullView
 
-    Layout.preferredWidth: Kirigami.Units.gridUnit * 25
-    Layout.preferredHeight: Kirigami.Units.gridUnit * 20
-    Layout.minimumWidth: Kirigami.Units.gridUnit * 20
-    Layout.minimumHeight: Kirigami.Units.gridUnit * 20
+    // --- Y-axis label column width ---
+    // Must match QueryGraphFull.yAxisWidth. Change both together.
+    property int yAxisWidth: 42
+
+    // --- Window Width ---
+    // Expands to fit all history bars (no horizontal scrolling).
+    // yAxisWidth + 144 bars × (barWidth + barGap) = 42 + 720 = 762 px at defaults.
+    Layout.preferredWidth: Math.max(yAxisWidth + bucketCount * (barWidth + barGap),
+                                    Kirigami.Units.gridUnit * 15)
+    Layout.minimumWidth:   Kirigami.Units.gridUnit * 10  // floor before data loads
+
+    // --- Window Height ---
+    Layout.preferredHeight: 150
+    Layout.minimumHeight:   150
+    Layout.maximumHeight:   150
 
     collapseMarginsHint: true
 
@@ -74,79 +85,33 @@ PlasmaExtras.Representation {
 
     Column {
         anchors.fill: parent
-        spacing: 10
+        spacing: 6
 
         //
         // --- Title ---
-        //
-        Text {
-            text: "Total queries"
-            font.pixelSize: 16
-            font.bold: true
-            color: Kirigami.Theme.textColor
-            horizontalAlignment: Text.AlignHCenter
-            anchors.horizontalCenter: parent.horizontalCenter
-        }
+        // Fixed height so graph height arithmetic stays predictable.
+        Item {
+            width:  parent.width
+            height: 20
 
-        //
-        // --- Legend ---
-        //
-        Row {
-            spacing: 12
-            anchors.horizontalCenter: parent.horizontalCenter
-
-            Repeater {
-                model: [
-                    { color: "#4CAF50", label: "Forwarded" },
-                    { color: "#2196F3", label: "Cached" },
-                    { color: "#F44336", label: "Blocked" },
-                    { color: "#9E9E9E", label: "Other" }
-                ]
-
-                delegate: Row {
-                    spacing: 4
-                    Rectangle {
-                        width: 12; height: 12
-                        color: modelData.color
-                    }
-                    Text {
-                        text: modelData.label
-                        color: Kirigami.Theme.textColor
-                        font.pixelSize: 12
-                    }
-                }
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text:           "Total queries"
+                font.pixelSize: 14
+                font.bold:      true
+                color:          Kirigami.Theme.textColor
             }
         }
+        
 
-        //
-        // --- Scrollable Graph Area ---
-        //
-        ScrollView {
-            id: scrollArea
-            clip: true
-            width: parent.width
-
-            // Leave room for title + legend + axis
-            height: parent.height - 80
-
-            Rectangle {
-                id: graphContainer
-                color: "transparent"
-
-                //
-                // Width grows with bucket count
-                //
-                width: bucketCount * (barWidth + barGap)
-                height: scrollArea.height
-
-                QueryGraphFull {
-                    id: graph
-                    anchors.fill: parent
-                    queryBuckets: fullView.queryBucketsFull
-                    barWidth: fullView.barWidth
-                    barGap: fullView.barGap
-                }
-            }
+        QueryGraphFull {
+            id: graph
+            width:      parent.width          // --- graph canvas width ---
+            height:     parent.height - 52    // --- graph canvas height (window − overhead) ---
+            yAxisWidth: fullView.yAxisWidth
+            queryBuckets: fullView.queryBucketsFull
+            barWidth: fullView.barWidth
+            barGap:   fullView.barGap
         }
 
         //
@@ -154,10 +119,11 @@ PlasmaExtras.Representation {
         //
         TimeAxis {
             id: timeAxis
-            width: parent.width
+            width:       parent.width
+            xOffset:     fullView.yAxisWidth   // --- align labels with bar area ---
             bucketCount: fullView.bucketCount
-            barWidth: fullView.barWidth
-            barGap: fullView.barGap
+            barWidth:    fullView.barWidth
+            barGap:      fullView.barGap
         }
     }
 }

@@ -42,8 +42,6 @@ PlasmaExtras.Representation {
     // Public API for main.qml
     //
     function updateQueryBucketsFull(buckets) {
-        console.log("[FullView] updateQueryBucketsFull called with",
-                buckets ? buckets.length : 0, "full buckets")
         queryBucketsFull = buckets
         graph.requestPaint()
     }
@@ -55,7 +53,6 @@ PlasmaExtras.Representation {
             if (rootItem.latestQueryBucketsFull &&
                 rootItem.latestQueryBucketsFull.length > 0) {
 
-                console.log("[FullView] rootItem.latestQueryBucketsFull changed → updating")
                 updateQueryBucketsFull(rootItem.latestQueryBucketsFull)
             }
         }
@@ -67,7 +64,6 @@ PlasmaExtras.Representation {
             rootItem.latestQueryBucketsFull &&
             rootItem.latestQueryBucketsFull.length > 0) {
 
-            console.log("[FullView] Became visible → applying full buckets")
             updateQueryBucketsFull(rootItem.latestQueryBucketsFull)
         }
     }
@@ -77,8 +73,6 @@ PlasmaExtras.Representation {
             rootItem.latestQueryBucketsFull &&
             rootItem.latestQueryBucketsFull.length > 0) {
 
-            console.log("[FullView] Applying buffered full buckets:",
-                        rootItem.latestQueryBucketsFull.length)
             updateQueryBucketsFull(rootItem.latestQueryBucketsFull)
         }
     }

@@ -31,10 +31,6 @@ PlasmoidItem {
         latestQueryBucketsCompact = data.queryBucketsCompact
         latestQueryBucketsFull = data.queryBucketsFull
 
-        console.log("[main] updateBuckets:",
-                    "compact =", latestQueryBucketsCompact.length,
-                    "full =", latestQueryBucketsFull.length)
-
         //
         // Update CompactView
         //
@@ -75,8 +71,6 @@ PlasmoidItem {
     // When Plasma recreates the compact representation
     //
     onCompactRepresentationItemChanged: {
-        console.log("[main] compactRepresentationItem changed:",
-                    root.compactRepresentationItem)
 
         if (root.compactRepresentationItem &&
             latestQueryBucketsCompact &&
@@ -92,8 +86,6 @@ PlasmoidItem {
     // When Plasma recreates the full representation
     //
     onFullRepresentationItemChanged: {
-        console.log("[main] fullRepresentationItem changed:",
-                    root.fullRepresentationItem)
 
         if (root.fullRepresentationItem &&
             latestQueryBucketsFull &&

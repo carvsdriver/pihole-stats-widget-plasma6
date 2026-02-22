@@ -2,13 +2,15 @@
 .import "SessionManager.js" as Session
 
 var lastHistoryTimestamp = 0
+var lastClientHistoryTimestamp = 0
 
 var streams = {
+    // --- Query streams ---
     queryCompact: {
         bucketSize: 1,
         maxBuckets: 6,
         buckets: [],
-        currentBucket: emptyBucket(),
+        currentBucket: emptyQueryBucket(),
         currentCount: 0
     },
 
@@ -16,17 +18,34 @@ var streams = {
         bucketSize: 1,
         maxBuckets: 144,
         buckets: [],
-        currentBucket: emptyBucket(),
+        currentBucket: emptyQueryBucket(),
+        currentCount: 0
+    },
+
+    // --- Client streams ---
+    // Each bucket is a flat map: { "192.168.x.x": totalQueryCount, ... }
+    clientCompact: {
+        bucketSize: 1,
+        maxBuckets: 6,
+        buckets: [],
+        currentBucket: emptyClientBucket(),
+        currentCount: 0
+    },
+
+    clientFull: {
+        bucketSize: 1,
+        maxBuckets: 144,
+        buckets: [],
+        currentBucket: emptyClientBucket(),
         currentCount: 0
     }
-
-    //clientCompact
-    //clientFull
-    //queryTypes
-    //upstreamServers
 }
 
-function emptyBucket() {
+//
+// --- Query bucket helpers ---
+//
+
+function emptyQueryBucket() {
     return { forwarded: 0, cached: 0, blocked: 0, other: 0 }
 }
 
@@ -36,14 +55,14 @@ function addSampleToBucket(bucket, sample) {
     bucket.blocked += sample.blocked || 0
 
     const known = (sample.forwarded || 0) +
-        (sample.cached || 0) +
-        (sample.blocked || 0)
+                  (sample.cached || 0) +
+                  (sample.blocked || 0)
 
     bucket.other += Math.max((sample.total || 0) - known, 0)
 }
 
 function bucketFromSample(sample) {
-    const b = emptyBucket()
+    const b = emptyQueryBucket()
     addSampleToBucket(b, sample)
     return b
 }
@@ -60,12 +79,54 @@ function updateBucketStream(stream, sample, minute) {
         if (stream.buckets.length > stream.maxBuckets)
             stream.buckets.shift()
 
-        stream.currentBucket = emptyBucket()
+        stream.currentBucket = emptyQueryBucket()
         stream.currentCount = 0
     }
 }
 
-function loadHistory(callback) {
+//
+// --- Client bucket helpers ---
+//
+
+function emptyClientBucket() {
+    return {}   // { "192.168.x.x": queryCount, ... } populated dynamically
+}
+
+// sampleData is the history entry's .data map: { "ip": count, ... }
+function addClientSampleToBucket(bucket, sampleData) {
+    for (const client in sampleData) {
+        bucket[client] = (bucket[client] || 0) + (sampleData[client] || 0)
+    }
+}
+
+function clientBucketFromSample(sampleData) {
+    const b = emptyClientBucket()
+    addClientSampleToBucket(b, sampleData)
+    return b
+}
+
+function updateClientBucketStream(stream, sampleData, minute) {
+    addClientSampleToBucket(stream.currentBucket, sampleData)
+    stream.currentCount++
+
+    const boundary = (minute % stream.bucketSize === 0)
+
+    if (stream.currentCount >= stream.bucketSize || boundary) {
+        stream.buckets.push(stream.currentBucket)
+
+        if (stream.buckets.length > stream.maxBuckets)
+            stream.buckets.shift()
+
+        stream.currentBucket = emptyClientBucket()
+        stream.currentCount  = 0
+    }
+}
+
+//
+// --- API loaders ---
+//
+
+function loadQueryHistory(callback) {
     if (!Session.isSessionValid()) {
         console.log("[DataModel] Session invalid → waiting")
         return
@@ -78,7 +139,7 @@ function loadHistory(callback) {
         data => {
             // Network error or unparseable response
             if (!data || data.ERR) {
-                console.log("[DataModel] Network/parse error in loadHistory():",
+                console.log("[DataModel] Network/parse error in loadQueryHistory():",
                             data ? data.ERR : "null response")
                 Session.setError("error", "network_error")
                 Session.invalidateSession()
@@ -96,21 +157,56 @@ function loadHistory(callback) {
     )
 }
 
+//
+// Always calls callback(ok, clients, history) so callers can rely on it
+// being called even on network failure and can still emit onUpdate.
+//
+function loadClientHistory(callback) {
+    if (!Session.isSessionValid()) {
+        console.log("[DataModel] Session invalid, skipping client history")
+        callback(false, {}, [])
+        return
+    }
+
+    Api.PiHoleClient.getClientHistory(
+        Session.getApiUrl(),
+        Session.getSid(),
+        Session.getCsrf(),
+        result => {
+            if (!result.ok) {
+                console.log("[DataModel] Client history error:",
+                            result.error || result.status)
+                callback(false, {}, [])
+                return
+            }
+
+            callback(true, result.clients || {}, result.history || [])
+        }
+    )
+}
+
+//
+// --- Initial load ---
+// Loads /history then /history/clients sequentially, resets all
+// streams, and calls onUpdate once with the combined result.
+//
+
 function loadInitial(onUpdate) {
     console.log("[DataModel] Loading full history")
 
-    loadHistory(history => {
+    loadQueryHistory(history => {
         if (!history || history.length === 0) {
-            console.log("[DataModel] No history returned")
             return
         }
 
         history.sort((a, b) => a.timestamp - b.timestamp)
 
-        // reset streams
+        // Reset all streams using the correct empty bucket per type
         for (let key in streams) {
             streams[key].buckets = []
-            streams[key].currentBucket = emptyBucket()
+            streams[key].currentBucket = key.startsWith("client")
+                ? emptyClientBucket()
+                : emptyQueryBucket()
             streams[key].currentCount = 0
         }
 
@@ -125,17 +221,43 @@ function loadInitial(onUpdate) {
         if (history.length > 0)
             lastHistoryTimestamp = history[history.length - 1].timestamp
 
-        onUpdate({
-            queryBucketsCompact: streams.queryCompact.buckets.slice(),
-            queryBucketsFull: streams.queryFull.buckets.slice()
+        // Chain: load client history after query history is processed.
+        // onUpdate is always called from inside this callback.
+        loadClientHistory((ok, _clients, clientHistory) => {
+            if (ok && clientHistory.length > 0) {
+                clientHistory.sort((a, b) => a.timestamp - b.timestamp)
+
+                for (let i = 0; i < clientHistory.length; i++) {
+                    const entry  = clientHistory[i]
+                    const minute = new Date(entry.timestamp * 1000).getMinutes()
+
+                    updateClientBucketStream(streams.clientCompact, entry.data || {}, minute)
+                    updateClientBucketStream(streams.clientFull,    entry.data || {}, minute)
+                }
+
+                lastClientHistoryTimestamp =
+                    clientHistory[clientHistory.length - 1].timestamp
+            }
+
+            onUpdate({
+                queryBucketsCompact:  streams.queryCompact.buckets.slice(),
+                queryBucketsFull:     streams.queryFull.buckets.slice(),
+                clientBucketsCompact: streams.clientCompact.buckets.slice(),
+                clientBucketsFull:    streams.clientFull.buckets.slice()
+            })
         })
     })
 }
 
+//
+// --- Incremental refresh (called every minute) ---
+// Refreshes /history then /history/clients with the same
+// update-in-place vs append logic used for query streams.
+//
+
 function refreshIncremental(onUpdate) {
-    loadHistory(history => {
+    loadQueryHistory(history => {
         if (!history || history.length === 0) {
-            console.log("[DataModel] Empty incremental history → keeping existing buckets")
             return
         }
 
@@ -143,22 +265,47 @@ function refreshIncremental(onUpdate) {
         const bucket = bucketFromSample(sample)
 
         if (sample.timestamp === lastHistoryTimestamp) {
-            console.log("[DataModel] Updating most recent bar in-place")
+            console.log("[DataModel] Updating most recent query bar in-place")
             if (streams.queryCompact.buckets.length > 0)
                 streams.queryCompact.buckets[streams.queryCompact.buckets.length - 1] = bucket
             if (streams.queryFull.buckets.length > 0)
                 streams.queryFull.buckets[streams.queryFull.buckets.length - 1] = bucket
         } else {
-            console.log("[DataModel] New Pi-hole bucket → appending")
+            console.log("[DataModel] New Pi-hole query bucket → appending")
             lastHistoryTimestamp = sample.timestamp
             const minute = new Date(sample.timestamp * 1000).getMinutes()
             updateBucketStream(streams.queryCompact, sample, minute)
             updateBucketStream(streams.queryFull, sample, minute)
         }
-
         onUpdate({
             queryBucketsCompact: streams.queryCompact.buckets.slice(),
             queryBucketsFull: streams.queryFull.buckets.slice()
+        })
+    })
+
+    loadClientHistory((ok, _clients, clientHistory) => {
+        if (ok && clientHistory.length > 0) {
+            const entry       = clientHistory[clientHistory.length - 1]
+            const clientBucket = clientBucketFromSample(entry.data || {})
+
+            if (entry.timestamp === lastClientHistoryTimestamp) {
+                console.log("[DataModel] Updating most recent client bar in-place")
+                if (streams.clientCompact.buckets.length > 0)
+                    streams.clientCompact.buckets[streams.clientCompact.buckets.length - 1] = clientBucket
+                if (streams.clientFull.buckets.length > 0)
+                    streams.clientFull.buckets[streams.clientFull.buckets.length - 1] = clientBucket
+            } else {
+                console.log("[DataModel] New Pi-hole client bucket → appending")
+                lastClientHistoryTimestamp = entry.timestamp
+                const minute = new Date(entry.timestamp * 1000).getMinutes()
+                updateClientBucketStream(streams.clientCompact, entry.data || {}, minute)
+                updateClientBucketStream(streams.clientFull,    entry.data || {}, minute)
+            }
+        }
+
+        onUpdate({
+            clientBucketsCompact: streams.clientCompact.buckets.slice(),
+            clientBucketsFull: streams.clientFull.buckets.slice()
         })
     })
 }

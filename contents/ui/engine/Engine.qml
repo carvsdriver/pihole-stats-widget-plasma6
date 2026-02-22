@@ -13,7 +13,6 @@ Item {
         id: minuteSyncTimer
         repeat: false
         onTriggered: {
-            console.log("[engine] minuteSyncTimer fired → starting refreshTimer")
             refreshTimer.start()
             Data.refreshIncremental(engine.onUpdateCallback)
         }
@@ -24,7 +23,6 @@ Item {
         interval: 60000
         repeat: true
         onTriggered: {
-            console.log("[engine] refreshTimer fired")
             Data.refreshIncremental(engine.onUpdateCallback)
         }
     }

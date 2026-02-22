@@ -35,7 +35,7 @@ MouseArea {
     }
 
     //
-    // --- Graph Container ---
+    // --- Query Graph Container ---
     //
     QueryGraph {
         id: queryGraph
@@ -68,7 +68,6 @@ MouseArea {
                 rootItem.latestQueryBucketsCompact.length > 0 &&
                 rootItem.lastError === "") {
 
-                console.log("[CompactView] rootItem.latestQueryBucketsCompact changed → updating")
                 updateQueryBuckets(rootItem.latestQueryBucketsCompact)
             }
         }
@@ -84,7 +83,6 @@ MouseArea {
             rootItem.latestQueryBucketsCompact.length > 0 &&
             rootItem.lastError === "") {
 
-            console.log("[CompactView] Became visible → applying compact buckets")
             updateQueryBuckets(rootItem.latestQueryBucketsCompact)
         }
     }
@@ -100,14 +98,9 @@ MouseArea {
             rootItem.latestQueryBucketsCompact.length > 0 &&
             rootItem.lastError === "") {
 
-            console.log("[CompactView] Applying buffered compact buckets:",
-                        rootItem.latestQueryBucketsCompact.length)
-
             updateQueryBuckets(rootItem.latestQueryBucketsCompact)
         } else if (rootItem.lastError !== "") {
-                console.log("[CompactView] Cannot apply buffered buckets due to error:", rootItem.lastError)
-        } else {
-            console.log("[CompactView] No buffered compact buckets")
-        }
+            console.log("[CompactView] Cannot apply buffered buckets due to error:", rootItem.lastError)
+        } 
     }
 }

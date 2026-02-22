@@ -34,6 +34,7 @@ PlasmaExtras.Representation {
         console.log("[FullView] updateQueryBucketsFull called with",
                 buckets ? buckets.length : 0, "full buckets")
         queryBucketsFull = buckets
+        graph.requestPaint()
     }
 
     Connections {

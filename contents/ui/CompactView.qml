@@ -64,6 +64,7 @@ MouseArea {
             return
 
         queryGraph.queryBuckets = queryBucketsCompact
+        queryGraph.requestPaint()
     }
 
     Connections {

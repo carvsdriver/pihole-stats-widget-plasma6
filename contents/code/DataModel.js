@@ -5,8 +5,8 @@ var lastHistoryTimestamp = 0
 
 var streams = {
     queryCompact: {
-        bucketSize: 10,
-        maxBuckets: 5,
+        bucketSize: 1,
+        maxBuckets: 6,
         buckets: [],
         currentBucket: emptyBucket(),
         currentCount: 0
@@ -40,6 +40,12 @@ function addSampleToBucket(bucket, sample) {
         (sample.blocked || 0)
 
     bucket.other += Math.max((sample.total || 0) - known, 0)
+}
+
+function bucketFromSample(sample) {
+    const b = emptyBucket()
+    addSampleToBucket(b, sample)
+    return b
 }
 
 function updateBucketStream(stream, sample, minute) {
@@ -120,8 +126,8 @@ function loadInitial(onUpdate) {
             lastHistoryTimestamp = history[history.length - 1].timestamp
 
         onUpdate({
-            queryBucketsCompact: streams.queryCompact.buckets.concat([streams.queryCompact.currentBucket]),
-            queryBucketsFull: streams.queryFull.buckets.concat([streams.queryFull.currentBucket])
+            queryBucketsCompact: streams.queryCompact.buckets.slice(),
+            queryBucketsFull: streams.queryFull.buckets.slice()
         })
     })
 }
@@ -134,22 +140,25 @@ function refreshIncremental(onUpdate) {
         }
 
         const sample = history[history.length - 1]
+        const bucket = bucketFromSample(sample)
 
-        if (sample.timestamp <= lastHistoryTimestamp) {
-            console.log("[DataModel] Pi-hole bucket unchanged → skipping")
-            return
+        if (sample.timestamp === lastHistoryTimestamp) {
+            console.log("[DataModel] Updating most recent bar in-place")
+            if (streams.queryCompact.buckets.length > 0)
+                streams.queryCompact.buckets[streams.queryCompact.buckets.length - 1] = bucket
+            if (streams.queryFull.buckets.length > 0)
+                streams.queryFull.buckets[streams.queryFull.buckets.length - 1] = bucket
+        } else {
+            console.log("[DataModel] New Pi-hole bucket → appending")
+            lastHistoryTimestamp = sample.timestamp
+            const minute = new Date(sample.timestamp * 1000).getMinutes()
+            updateBucketStream(streams.queryCompact, sample, minute)
+            updateBucketStream(streams.queryFull, sample, minute)
         }
 
-        lastHistoryTimestamp = sample.timestamp
-
-        const minute = new Date(sample.timestamp * 1000).getMinutes()
-
-        updateBucketStream(streams.queryCompact, sample, minute)
-        updateBucketStream(streams.queryFull, sample, minute)
-
         onUpdate({
-            queryBucketsCompact: streams.queryCompact.buckets.concat([streams.queryCompact.currentBucket]),
-            queryBucketsFull: streams.queryFull.buckets.concat([streams.queryFull.currentBucket])
+            queryBucketsCompact: streams.queryCompact.buckets.slice(),
+            queryBucketsFull: streams.queryFull.buckets.slice()
         })
     })
 }

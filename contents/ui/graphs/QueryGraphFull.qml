@@ -17,38 +17,11 @@ Canvas {
     property real barWidth: 4
     property real barGap: 1
 
-    property real maxValue: 1
-    property real minScaleFactor: 0.15
     property real dpr: Screen.devicePixelRatio
 
-    //
-    // --- Recompute maxValue when data changes ---
-    //
-    onQueryBucketsChanged: {
-        if (!queryBuckets || queryBuckets.length === 0) {
-            maxValue = 1
-            requestPaint()
-            return
-        }
-
-        var maxTotal = 1
-        for (var i = 0; i < queryBuckets.length; i++) {
-            var b = queryBuckets[i]
-            var total = (b.forwarded || 0) +
-                        (b.cached || 0) +
-                        (b.blocked || 0) +
-                        (b.other || 0)
-            if (total > maxTotal)
-                maxTotal = total
-        }
-
-        maxValue = maxTotal
-        requestPaint()
-    }
-
-    onMaxValueChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
+    onQueryBucketsChanged: requestPaint()
+    onWidthChanged:        requestPaint()
+    onHeightChanged:       requestPaint()
 
     //
     // --- Paint Routine ---
@@ -64,7 +37,20 @@ Canvas {
         ctx.scale(dpr, dpr)
         ctx.clearRect(0, 0, width, height)
 
-        if (maxValue <= 0)
+        //
+        // Compute max fresh every paint so stale maxValue never causes
+        // incorrect scaling (onQueryBucketsChanged may not fire reliably
+        // for var property updates).
+        //
+        var maxVal = 1
+        for (var j = 0; j < queryBuckets.length; j++) {
+            var bj = queryBuckets[j]
+            var tj = (bj.forwarded || 0) + (bj.cached || 0) +
+                     (bj.blocked  || 0) + (bj.other  || 0)
+            if (tj > maxVal) maxVal = tj
+        }
+
+        if (maxVal <= 0)
             return
 
         //
@@ -82,9 +68,7 @@ Canvas {
 
             var total = forwarded + cached + blocked + other
 
-            var totalH = (total === 0)
-                ? 2
-                : Math.max((total / maxValue) * height, height * minScaleFactor)
+            var totalH = (total / maxVal) * height
 
             var fH = total === 0 ? 0 : (forwarded / total) * totalH
             var cH = total === 0 ? 0 : (cached    / total) * totalH

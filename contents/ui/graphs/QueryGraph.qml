@@ -17,43 +17,11 @@ Canvas {
     property real barWidth: 4
     property real barGap: 1
 
-    property real maxValue: 1
-    property real minScaleFactor: 0.15
     property real dpr: Screen.devicePixelRatio
 
-    //
-    // --- React to Data Changes ---
-    //
-    onQueryBucketsChanged: {
-        if (!queryBuckets || queryBuckets.length === 0) {
-            maxValue = 1
-            requestPaint()
-            return
-        }
-
-        var maxTotal = 1
-        for (var i = 0; i < queryBuckets.length; i++) {
-            var b = queryBuckets[i]
-            var total = (b.forwarded || 0) +
-                        (b.cached || 0) +
-                        (b.blocked || 0) +
-                        (b.other || 0)
-            if (total > maxTotal)
-                maxTotal = total
-        }
-
-        maxValue = maxTotal
-        requestPaint()
-    }
-
-    Component.onCompleted: {
-        console.log("[QueryGraph] Loaded, has queryBuckets:",
-                    graph.hasOwnProperty("queryBuckets"))
-    }
-
-    onMaxValueChanged: requestPaint()
-    onWidthChanged: requestPaint()
-    onHeightChanged: requestPaint()
+    onQueryBucketsChanged: requestPaint()
+    onWidthChanged:        requestPaint()
+    onHeightChanged:       requestPaint()
 
     //
     // --- Paint Routine ---
@@ -63,18 +31,21 @@ Canvas {
             return
 
         var ctx = getContext("2d")
-
-        console.log("[QueryGraph] paint() buckets:", JSON.stringify(queryBuckets))
-        console.log("[QueryGraph] paint() maxValue:", maxValue)
-        console.log("[QueryGraph] paint() width/height:", width, height)
-
         graph.canvasSize = Qt.size(width * dpr, height * dpr)
 
         ctx.reset()
         ctx.scale(dpr, dpr)
         ctx.clearRect(0, 0, width, height)
 
-        if (maxValue <= 0)
+        var maxVal = 1
+        for (var j = 0; j < queryBuckets.length; j++) {
+            var bj = queryBuckets[j]
+            var tj = (bj.forwarded || 0) + (bj.cached || 0) +
+                     (bj.blocked  || 0) + (bj.other  || 0)
+            if (tj > maxVal) maxVal = tj
+        }
+
+        if (maxVal <= 0)
             return
 
         var x = width - barWidth
@@ -89,9 +60,7 @@ Canvas {
 
             var total = forwarded + cached + blocked + other
 
-            var totalH = (total === 0)
-                ? 2
-                : Math.max((total / maxValue) * height, height * minScaleFactor)
+            var totalH = (total / maxVal) * height
 
             var fH = total === 0 ? 0 : (forwarded / total) * totalH
             var cH = total === 0 ? 0 : (cached    / total) * totalH
@@ -99,11 +68,6 @@ Canvas {
             var oH = total === 0 ? 0 : (other     / total) * totalH
 
             var y = height
-
-            console.log("[QueryGraph] bar", i,
-                        "f/c/b/o =", forwarded, cached, blocked, other,
-                        "total =", total,
-                        "totalH =", totalH)
 
             // other
             ctx.fillStyle = "#9E9E9E"

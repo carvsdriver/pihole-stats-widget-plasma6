@@ -1,6 +1,8 @@
 .import "PiHoleClient.js" as Api
 .import "SessionManager.js" as Session
 
+var lastHistoryTimestamp = 0
+
 var streams = {
     queryCompact: {
         bucketSize: 10,
@@ -11,7 +13,7 @@ var streams = {
     },
 
     queryFull: {
-        bucketSize: 10,
+        bucketSize: 1,
         maxBuckets: 144,
         buckets: [],
         currentBucket: emptyBucket(),
@@ -83,7 +85,6 @@ function loadHistory(callback) {
                 Session.invalidateSession()
                 return
             }
-
             callback(data.history || [])
         }
     )
@@ -115,6 +116,9 @@ function loadInitial(onUpdate) {
             updateBucketStream(streams.queryFull, sample, minute)
         }
 
+        if (history.length > 0)
+            lastHistoryTimestamp = history[history.length - 1].timestamp
+
         onUpdate({
             queryBucketsCompact: streams.queryCompact.buckets.concat([streams.queryCompact.currentBucket]),
             queryBucketsFull: streams.queryFull.buckets.concat([streams.queryFull.currentBucket])
@@ -130,6 +134,14 @@ function refreshIncremental(onUpdate) {
         }
 
         const sample = history[history.length - 1]
+
+        if (sample.timestamp <= lastHistoryTimestamp) {
+            console.log("[DataModel] Pi-hole bucket unchanged → skipping")
+            return
+        }
+
+        lastHistoryTimestamp = sample.timestamp
+
         const minute = new Date(sample.timestamp * 1000).getMinutes()
 
         updateBucketStream(streams.queryCompact, sample, minute)

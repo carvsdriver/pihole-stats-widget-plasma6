@@ -57,6 +57,7 @@ function getApiUrl() { return apiUrl }
 function setCredentials(url, pass) {
     apiUrl   = url  || ""
     password = pass || ""
+}
 
 function setPlasmoid(p) {
     plasmoidRef = p

@@ -318,6 +318,7 @@ function refreshIncremental(onUpdate) {
 function setPlasmoid(p) { Session.setPlasmoid(p) }
 function setRootItem(r) { Session.setRootItem(r) }
 function setCredentials(url, pass) { Session.setCredentials(url, pass) }
+function forceReset() { Session.forceReset() }
 
 function startSession(onReady) {
     Session.start(

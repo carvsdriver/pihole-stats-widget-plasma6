@@ -38,17 +38,29 @@ MouseArea {
     }
 
     //
-    // --- Error Overlay ---
+    // --- Setup-required overlay ---
+    // Shown whenever the widget has never been configured.
+    // Takes priority over the network-error icon (only one is visible at a time).
     //
     Kirigami.Icon {
-        id: errorIcon
+        anchors.centerIn: parent
+        source: "configure"
+        width: 32
+        height: 32
+        visible: !rootItem.widgetConfigured
+    }
+
+    //
+    // --- Network / auth error overlay ---
+    // Shown only after the widget has been configured, so it never competes
+    // with the setup-required icon.
+    //
+    Kirigami.Icon {
         anchors.centerIn: parent
         source: "network-disconnect"
         width: 32
         height: 32
-
-        // Show icon whenever SessionManager reports ANY error
-        visible: rootItem.lastError !== ""
+        visible: rootItem.widgetConfigured && rootItem.lastError !== ""
     }
 
     //
@@ -64,8 +76,8 @@ MouseArea {
         anchors.fill: parent
         spacing: 2
 
-        // Hide both graphs when in error state
-        opacity: rootItem.lastError === "" ? 1 : 0
+        // Hide both graphs when not configured or in error state
+        opacity: rootItem.widgetConfigured && rootItem.lastError === "" ? 1 : 0
 
         QueryGraph {
             id: queryGraph

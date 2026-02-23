@@ -27,6 +27,14 @@ Item {
         }
     }
 
+    function restart(apiUrl, password, onUpdate, plasmoidObj, rootItem) {
+        console.log("[engine] Restarting engine with new credentials")
+        minuteSyncTimer.stop()
+        refreshTimer.stop()
+        Data.forceReset()
+        start(apiUrl, password, onUpdate, plasmoidObj, rootItem)
+    }
+
     function start(apiUrl, password, onUpdate, plasmoidObj, rootItem) {
         console.log("[engine] Starting engine")
 

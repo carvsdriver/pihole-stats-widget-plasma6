@@ -185,13 +185,24 @@ PlasmaExtras.Representation {
     }
 
     //
+    // --- Setup required (first run, not yet configured) ---
+    //
+    Kirigami.PlaceholderMessage {
+        anchors.centerIn: parent
+        visible: fullView.hasError && (rootItem ? rootItem.lastErrorDetail === "not_configured" : false)
+        icon.name: "configure"
+        text: i18n("Setup required")
+        explanation: i18n("Right-click the widget and choose Configure to enter your Pi-hole API URL and password.")
+    }
+
+    //
     // --- Error state ---
     //
     Kirigami.PlaceholderMessage {
         anchors.centerIn: parent
-        visible: fullView.hasError
+        visible: fullView.hasError && (rootItem ? rootItem.lastErrorDetail !== "not_configured" : false)
         icon.name: "network-disconnect"
-        text: "Unable to connect"
+        text: i18n("Unable to connect")
         explanation: rootItem ? rootItem.lastErrorDetail : ""
     }
 }

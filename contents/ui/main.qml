@@ -38,6 +38,14 @@ PlasmoidItem {
     // "query" = query history graph, "client" = per-client graph
     property string activeGraph: "query"
 
+    // True once the user has saved the config page at least once.
+    // Bound directly to the persisted flag so it updates reactively.
+    property bool widgetConfigured: plasmoid.configuration.configured === true
+
+    // Guards Connections handlers from firing during QML construction
+    // before Component.onCompleted has run the startup logic.
+    property bool startupComplete: false
+
     preferredRepresentation: compactRepresentation
 
     //
@@ -125,15 +133,47 @@ PlasmoidItem {
 
     //
     // --- Startup sequence ---
+    // Only start the engine if the user has saved the config page at least once.
+    // On a fresh install, show a "needs configuration" placeholder instead.
     //
     Component.onCompleted: {
-        Engine.Engine.start(
+        startupComplete = true
+        if (plasmoid.configuration.configured === true) {
+            Engine.Engine.start(
+                plasmoid.configuration.apiurl,
+                plasmoid.configuration.password,
+                updateGraphs,
+                plasmoid,
+                root
+            )
+        } else {
+            root.lastError       = "error"
+            root.lastErrorDetail = "not_configured"
+        }
+    }
+
+    //
+    // --- Config change handler ---
+    // Restarts (or starts for the first time) the engine when the user saves
+    // the config page.  startupComplete prevents this from firing during QML
+    // construction before Component.onCompleted has run.
+    //
+    function restartEngine() {
+        if (plasmoid.configuration.configured !== true) return
+        Engine.Engine.restart(
             plasmoid.configuration.apiurl,
             plasmoid.configuration.password,
             updateGraphs,
             plasmoid,
             root
         )
+    }
+
+    Connections {
+        target: plasmoid.configuration
+        function onApiurlChanged()    { if (root.startupComplete) root.restartEngine() }
+        function onPasswordChanged()  { if (root.startupComplete) root.restartEngine() }
+        function onConfiguredChanged() { if (root.startupComplete) root.restartEngine() }
     }
 
     //

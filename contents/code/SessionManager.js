@@ -4,8 +4,8 @@
 // --- State ---
 //
 
-var apiUrl = "http://pi.hole/api"
-var password = "YourPassword"
+var apiUrl = ""
+var password = ""
 
 var sid = ""
 var csrf = ""
@@ -55,9 +55,8 @@ function setError(error, detail) {
 function getApiUrl() { return apiUrl }
 
 function setCredentials(url, pass) {
-    if (url) apiUrl = url
-    if (pass) password = pass
-}
+    apiUrl   = url  || ""
+    password = pass || ""
 
 function setPlasmoid(p) {
     plasmoidRef = p
@@ -100,6 +99,31 @@ function invalidateSession() {
 
         if (loginRetryTimer) loginRetryTimer.start()
         if (retryCountdownTimer) retryCountdownTimer.start()
+    }
+}
+
+//
+// Hard reset for credential changes.
+// Unlike invalidateSession() this does NOT start the retry timers because
+// the caller is expected to immediately call start() with new credentials.
+//
+function forceReset() {
+    console.log("[SessionManager] forceReset()")
+
+    sessionValid    = false
+    sid             = ""
+    csrf            = ""
+    loginInProgress = false
+    loginRetryActive = false
+    loginRetryCount  = 0
+
+    if (loginRetryTimer)     loginRetryTimer.stop()
+    if (retryCountdownTimer) retryCountdownTimer.stop()
+
+    if (plasmoidRef) {
+        plasmoidRef.configuration.sessionSid     = ""
+        plasmoidRef.configuration.sessionCsrf    = ""
+        plasmoidRef.configuration.sessionCreated = 0
     }
 }
 

@@ -49,13 +49,13 @@ Canvas {
             return
 
         //
-        // Scale bar width to fill the full canvas so there is no dead
-        // space on either side regardless of the widget's allocated width.
-        // barGap is treated as a minimum gap between bars.
+        // Fixed-step rendering: bars are always exactly barWidth px wide
+        // regardless of canvas width.  Any remaining canvas space to the
+        // right is simply left empty (background shows through).
         //
         var n    = queryBuckets.length
-        var step = width / n                        // px per bar slot (float)
-        var bw   = Math.max(1, step - barGap)       // effective bar width
+        var step = barWidth + barGap                // fixed px per bar slot
+        var bw   = barWidth                         // always exactly barWidth
 
         // Draw left → right (oldest to newest)
         for (var i = 0; i < n; i++) {

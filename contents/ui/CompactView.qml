@@ -6,19 +6,36 @@ import "graphs"
 MouseArea {
     id: compact
 
+    clip: true
     implicitHeight: Kirigami.Units.iconSizes.smallMedium
-    implicitWidth: Kirigami.Units.gridUnit * 8
+
+    //
+    // --- Compact graph dimensions (single source of truth) ---
+    // Each graph slot: bars × (barWidth + barGap) = 6 × 5 = 30 px
+    // Total widget:    2 × 30 + graphRow.spacing (2)   = 62 px
+    //
+    readonly property int compactBars:     6   // buckets shown in compact view
+    readonly property int compactBarWidth: 4   // px per bar (logical pixels)
+    readonly property int compactBarGap:   1   // px gap between bars
+
+    implicitWidth: 2 * compactBars * (compactBarWidth + compactBarGap) + 2
 
     // Plasmoid root, passed from main.qml
     property var rootItem
 
     //
     // --- Click to toggle popup ---
+    // Clicking the left graph (QueryGraph) opens the query full view.
+    // Clicking the right graph (ClientGraph) opens the client full view.
     //
     property bool wasExpanded: false
     acceptedButtons: Qt.LeftButton
     onPressed: wasExpanded = rootItem.expanded
-    onClicked: rootItem.expanded = !wasExpanded
+    onClicked: function(mouse) {
+        // Divide at the horizontal midpoint: left half = query, right half = client
+        rootItem.activeGraph = (mouse.x < compact.width / 2) ? "query" : "client"
+        rootItem.expanded = !wasExpanded
+    }
 
     //
     // --- Error Overlay ---
@@ -35,18 +52,40 @@ MouseArea {
     }
 
     //
-    // --- Query Graph Container ---
+    // --- Graph Row: QueryGraph (left) | ClientGraph (right) ---
     //
-    QueryGraph {
-        id: queryGraph
+    // Each graph takes exactly half the available width so both are always
+    // visible regardless of the panel slot size.  The paint routines use a
+    // fixed step (barWidth + barGap) so bars are always exactly compactBarWidth
+    // px wide; any extra canvas space beyond 6 bars is left as empty background.
+    //
+    Row {
+        id: graphRow
         anchors.fill: parent
+        spacing: 2
 
-        // Hide graph when in error state
+        // Hide both graphs when in error state
         opacity: rootItem.lastError === "" ? 1 : 0
+
+        QueryGraph {
+            id: queryGraph
+            width:    Math.floor((parent.width - parent.spacing) / 2)
+            height:   parent.height
+            barWidth: compact.compactBarWidth
+            barGap:   compact.compactBarGap
+        }
+
+        ClientGraph {
+            id: clientGraph
+            width:    Math.floor((parent.width - parent.spacing) / 2)
+            height:   parent.height
+            barWidth: compact.compactBarWidth
+            barGap:   compact.compactBarGap
+        }
     }
 
     //
-    // --- Bucket Update API (compact stream only) ---
+    // --- Query Bucket Update API (compact stream only) ---
     //
     function updateQueryBuckets(queryBucketsCompact) {
         console.log("[CompactView] updateQueryBuckets called with",
@@ -60,6 +99,21 @@ MouseArea {
         queryGraph.requestPaint()
     }
 
+    //
+    // --- Client Bucket Update API (compact stream only) ---
+    //
+    function updateClientBuckets(clientBucketsCompact) {
+        console.log("[CompactView] updateClientBuckets called with",
+                    clientBucketsCompact ? clientBucketsCompact.length : 0,
+                    "compact buckets")
+
+        if (!clientBucketsCompact || clientBucketsCompact.length === 0)
+            return
+
+        clientGraph.clientBuckets = clientBucketsCompact
+        clientGraph.requestPaint()
+    }
+
     Connections {
         target: rootItem
 
@@ -71,19 +125,30 @@ MouseArea {
                 updateQueryBuckets(rootItem.latestQueryBucketsCompact)
             }
         }
+
+        function onLatestClientBucketsCompactChanged() {
+            if (rootItem.latestClientBucketsCompact &&
+                rootItem.latestClientBucketsCompact.length > 0 &&
+                rootItem.lastError === "") {
+
+                updateClientBuckets(rootItem.latestClientBucketsCompact)
+            }
+        }
     }
 
     //
     // --- Visibility Handling ---
     //
     onVisibleChanged: {
-        if (visible &&
-            rootItem &&
-            rootItem.latestQueryBucketsCompact &&
-            rootItem.latestQueryBucketsCompact.length > 0 &&
-            rootItem.lastError === "") {
+        if (visible && rootItem && rootItem.lastError === "") {
 
-            updateQueryBuckets(rootItem.latestQueryBucketsCompact)
+            if (rootItem.latestQueryBucketsCompact && rootItem.latestQueryBucketsCompact.length > 0) {
+                updateQueryBuckets(rootItem.latestQueryBucketsCompact)
+            }
+
+            if (rootItem.latestClientBucketsCompact && rootItem.latestClientBucketsCompact.length > 0) {
+                updateClientBuckets(rootItem.latestClientBucketsCompact)
+            }
         }
     }
 
@@ -93,14 +158,16 @@ MouseArea {
     Component.onCompleted: {
         console.log("[CompactView] Ready, rootItem:", rootItem)
 
-        if (rootItem &&
-            rootItem.latestQueryBucketsCompact &&
-            rootItem.latestQueryBucketsCompact.length > 0 &&
-            rootItem.lastError === "") {
+        if (rootItem && rootItem.lastError === "") {
+            if (rootItem.latestQueryBucketsCompact && rootItem.latestQueryBucketsCompact.length > 0) {
+                updateQueryBuckets(rootItem.latestQueryBucketsCompact)
+            }
 
-            updateQueryBuckets(rootItem.latestQueryBucketsCompact)
+            if (rootItem.latestClientBucketsCompact && rootItem.latestClientBucketsCompact.length > 0) {
+                updateClientBuckets(rootItem.latestClientBucketsCompact)
+            }
         } else if (rootItem.lastError !== "") {
             console.log("[CompactView] Cannot apply buffered buckets due to error:", rootItem.lastError)
-        } 
+        }
     }
 }

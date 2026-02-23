@@ -14,16 +14,15 @@ PlasmaExtras.Representation {
     property int yAxisWidth: 42
 
     // --- Window Width ---
-    // Expands to fit all history bars (no horizontal scrolling).
-    // yAxisWidth + 144 bars × (barWidth + barGap) = 42 + 720 = 762 px at defaults.
-    Layout.preferredWidth: Math.max(yAxisWidth + bucketCount * (barWidth + barGap),
-                                    Kirigami.Units.gridUnit * 15)
+    // Preferred width shows roughly half the history at a time; the scrollbar
+    // reveals the rest.  Natural full width = yAxisWidth + 144 × 5 = 762 px.
+    Layout.preferredWidth: Kirigami.Units.gridUnit * 30  // ≈ 540 px
     Layout.minimumWidth:   Kirigami.Units.gridUnit * 10  // floor before data loads
 
     // --- Window Height ---
-    Layout.preferredHeight: 150
-    Layout.minimumHeight:   150
-    Layout.maximumHeight:   150
+    Layout.preferredHeight: 160
+    Layout.minimumHeight:   160
+    Layout.maximumHeight:   160
 
     collapseMarginsHint: true
 
@@ -38,12 +37,27 @@ PlasmaExtras.Representation {
     property int barWidth: 4
     property int barGap: 1
 
+    // Natural pixel width of the full graph content
+    // (y-axis column + one slot per bucket)
+    readonly property int contentNaturalWidth:
+        yAxisWidth + bucketCount * (barWidth + barGap)
+
+    //
+    // Scroll the graph to show the most recent (right-most) data.
+    // Called via Qt.callLater so bindings have settled before we read sizes.
+    //
+    function scrollToEnd() {
+        var fl = graphScrollView.contentItem
+        if (fl) fl.contentX = Math.max(0, fl.contentWidth - fl.width)
+    }
+
     //
     // Public API for main.qml
     //
     function updateQueryBucketsFull(buckets) {
         queryBucketsFull = buckets
         graph.requestPaint()
+        Qt.callLater(scrollToEnd)
     }
 
     Connections {
@@ -77,15 +91,26 @@ PlasmaExtras.Representation {
         }
     }
 
-    Column {
-        anchors.fill: parent
-        spacing: 6
+    // Convenience: no error and a specific graph is active
+    readonly property bool hasError:      rootItem ? rootItem.lastError  !== "" : false
+    readonly property bool showingQuery:  rootItem ? rootItem.activeGraph === "query"  : true
+    readonly property bool showingClient: rootItem ? rootItem.activeGraph === "client" : false
 
-        //
+    //
+    // --- Query graph view ---
+    //
+    Item {
+        id: queryView
+        anchors.fill: parent
+        visible: !fullView.hasError && fullView.showingQuery
+
         // --- Title ---
-        // Fixed height so graph height arithmetic stays predictable.
+        // Fixed 20 px strip; kept outside the ScrollView so it never scrolls.
         Item {
-            width:  parent.width
+            id: titleBar
+            anchors.top:   parent.top
+            anchors.left:  parent.left
+            anchors.right: parent.right
             height: 20
 
             Text {
@@ -96,28 +121,77 @@ PlasmaExtras.Representation {
                 color:          Kirigami.Theme.textColor
             }
         }
-        
 
-        QueryGraphFull {
-            id: graph
-            width:      parent.width          // --- graph canvas width ---
-            height:     parent.height - 52    // --- graph canvas height (window − overhead) ---
-            yAxisWidth: fullView.yAxisWidth
-            queryBuckets: fullView.queryBucketsFull
-            barWidth: fullView.barWidth
-            barGap:   fullView.barGap
-        }
+        // --- Scrollable graph + time axis ---
+        // Both scroll together so hour labels stay aligned with bars.
+        // The scrollbar appears only when content is wider than the popup.
+        ScrollView {
+            id: graphScrollView
+            anchors.top:       titleBar.bottom
+            anchors.topMargin: 6
+            anchors.left:      parent.left
+            anchors.right:     parent.right
+            anchors.bottom:    parent.bottom
+            clip: true
 
-        //
-        // --- Time Axis ---
-        //
-        TimeAxis {
-            id: timeAxis
-            width:       parent.width
-            xOffset:     fullView.yAxisWidth   // --- align labels with bar area ---
-            bucketCount: fullView.bucketCount
-            barWidth:    fullView.barWidth
-            barGap:      fullView.barGap
+            ScrollBar.horizontal.policy: ScrollBar.AsNeeded
+            ScrollBar.vertical.policy:   ScrollBar.AlwaysOff
+
+            // Tell the Flickable how wide the full content really is
+            contentWidth:  fullView.contentNaturalWidth
+            contentHeight: graphScrollView.height
+
+            Item {
+                width:  graphScrollView.contentWidth
+                height: graphScrollView.height
+
+                QueryGraphFull {
+                    id: graph
+                    anchors.top:          parent.top
+                    anchors.left:         parent.left
+                    anchors.right:        parent.right
+                    anchors.bottom:       timeAxis.top
+                    anchors.bottomMargin: 6
+                    yAxisWidth:   fullView.yAxisWidth
+                    queryBuckets: fullView.queryBucketsFull
+                    barWidth:     fullView.barWidth
+                    barGap:       fullView.barGap
+                }
+
+                // height: 20 is defined in TimeAxis.qml itself
+                TimeAxis {
+                    id: timeAxis
+                    anchors.bottom: parent.bottom
+                    anchors.left:   parent.left
+                    anchors.right:  parent.right
+                    xOffset:     fullView.yAxisWidth
+                    bucketCount: fullView.bucketCount
+                    barWidth:    fullView.barWidth
+                    barGap:      fullView.barGap
+                }
+            }
         }
+    }
+
+    //
+    // --- Client graph placeholder ---
+    //
+    Kirigami.PlaceholderMessage {
+        anchors.centerIn: parent
+        visible: !fullView.hasError && fullView.showingClient
+        icon.name: "office-chart-bar"
+        text: "Client graph"
+        explanation: "Coming soon"
+    }
+
+    //
+    // --- Error state ---
+    //
+    Kirigami.PlaceholderMessage {
+        anchors.centerIn: parent
+        visible: fullView.hasError
+        icon.name: "network-disconnect"
+        text: "Unable to connect"
+        explanation: rootItem ? rootItem.lastErrorDetail : ""
     }
 }

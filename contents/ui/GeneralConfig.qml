@@ -3,6 +3,8 @@ import QtQuick.Controls as QQC2
 import QtQuick.Layouts
 import org.kde.kirigami as Kirigami
 
+import "../code/PiHoleClient.js" as Pi
+
 Kirigami.FormLayout {
 
     //
@@ -30,5 +32,40 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: i18n("Password:")
         placeholderText: i18n("Leave empty if not required")
         echoMode: TextInput.Password
+    }
+
+    QQC2.Button {
+        id: testButton
+        Kirigami.FormData.label: ""
+        text: "Test Connection"
+        icon.name: "network-connect"
+
+        onClicked: {
+            testButton.enabled = false
+            testStatus.visible = true
+            testStatus.type = Kirigami.MessageType.Information
+            testStatus.text = "Testing connection…"
+
+            Pi.PiHoleClient.testConnection(apiUrlField.text, 
+                passwordField.text, 
+                function(result) {
+                    testButton.enabled = true
+                    if (result.ok) {
+                        testStatus.type = Kirigami.MessageType.Positive
+                        testStatus.text = result.message
+                    } else {
+                        testStatus.type = Kirigami.MessageType.Error
+                        testStatus.text = "Connection failed: " + result.error
+                    }
+                }
+            )
+        }
+    }
+
+    Kirigami.InlineMessage {
+        id: testStatus
+        visible: false
+        showCloseButton: true
+        Layout.preferredWidth: 200
     }
 }

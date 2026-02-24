@@ -92,10 +92,8 @@ function listSessions(apiBase, sid, csrf, callback) {
 }
 
 function deleteSession(apiBase, sid, csrf, callback) {
-    const url = apiBase + "/auth/session/" + sid;
-
-    httpDelete(url, sid, csrf, xhr => {
-        callback(xhr.status === 200);
+    httpDelete(apiBase + "/auth", sid, csrf, xhr => {
+        callback(xhr.status === 204);
     });
 }
 

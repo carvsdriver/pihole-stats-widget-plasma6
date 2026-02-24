@@ -9,9 +9,12 @@
     "KPlugin": {
         "Id": "pihole-widget-kde-v2",
         "Name": "Pi-hole Widget v2",
+        "Icon": "icon",
         "Description": "Plasma 6 widget for Pi-hole statistics",
-        "Version": "2.0",
+        "Version": "1.0",
         "License": "GPL-3.0-or-later",
+        "Website": "https://bitbucket.org/carvsdriver/pihole-stats-widget-plasma6",
+        "BugReportUrl": "https://bitbucket.org/carvsdriver/pihole-stats-widget-plasma6/issues",
         "Authors": [
             {
                 "Name": "Dave Carey",

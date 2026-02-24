@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import QtQuick.Controls 2.15
 
 Canvas {
     id: clientGraph
@@ -174,5 +175,62 @@ Canvas {
 
             x += (barWidth + barGap)
         }
+    }
+
+    //
+    // --- Hover Tooltip ---
+    //
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+
+        property string currentTooltip: ""
+
+        ToolTip.visible: containsMouse && currentTooltip !== ""
+        ToolTip.delay:   300
+        ToolTip.text:    currentTooltip
+
+        onPositionChanged: function(mouse) {
+            if (mouse.x < yAxisWidth) {
+                currentTooltip = ""
+                return
+            }
+
+            var step = barWidth + barGap
+            var idx  = Math.floor((mouse.x - yAxisWidth) / step)
+
+            if (!clientBuckets || idx < 0 || idx >= clientBuckets.length) {
+                currentTooltip = ""
+                return
+            }
+
+            var bucket = clientBuckets[idx]
+
+            // Sort clients in this bucket by count descending
+            var entries = []
+            for (var id in bucket) {
+                var c = bucket[id] || 0
+                if (c > 0) entries.push({ id: id, count: c })
+            }
+            entries.sort(function(a, b) { return b.count - a.count })
+
+            if (entries.length === 0) {
+                currentTooltip = ""
+                return
+            }
+
+            var maxShow = 5
+            var lines   = []
+            for (var k = 0; k < Math.min(entries.length, maxShow); k++)
+                lines.push(entries[k].id + ": " + entries[k].count)
+
+            if (entries.length > maxShow)
+                lines.push("+ " + (entries.length - maxShow) + " more")
+
+            currentTooltip = lines.join("\n")
+        }
+
+        onExited: currentTooltip = ""
     }
 }

@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import QtQuick.Controls 2.15
 
 Canvas {
     id: queryGraph
@@ -142,5 +143,55 @@ Canvas {
 
             x += (barWidth + barGap)
         }
+    }
+
+    //
+    // --- Hover Tooltip ---
+    //
+    MouseArea {
+        anchors.fill: parent
+        hoverEnabled: true
+        acceptedButtons: Qt.NoButton
+
+        property string currentTooltip: ""
+
+        ToolTip.visible: containsMouse && currentTooltip !== ""
+        ToolTip.delay:   300
+        ToolTip.text:    currentTooltip
+
+        onPositionChanged: function(mouse) {
+            if (mouse.x < yAxisWidth) {
+                currentTooltip = ""
+                return
+            }
+
+            var step = barWidth + barGap
+            var idx  = Math.floor((mouse.x - yAxisWidth) / step)
+
+            if (!queryBuckets || idx < 0 || idx >= queryBuckets.length) {
+                currentTooltip = ""
+                return
+            }
+
+            var b         = queryBuckets[idx]
+            var forwarded = b.forwarded || 0
+            var cached    = b.cached    || 0
+            var blocked   = b.blocked   || 0
+            var other     = b.other     || 0
+            var total     = forwarded + cached + blocked + other
+
+            if (total === 0) {
+                currentTooltip = ""
+                return
+            }
+
+            currentTooltip = "Forwarded: " + forwarded +
+                             "\nCached: "   + cached    +
+                             "\nBlocked: "  + blocked   +
+                             "\nOther: "    + other     +
+                             "\nTotal: "    + total
+        }
+
+        onExited: currentTooltip = ""
     }
 }

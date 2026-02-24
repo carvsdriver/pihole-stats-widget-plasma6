@@ -20,9 +20,20 @@ PlasmaExtras.Representation {
     Layout.minimumWidth:   Kirigami.Units.gridUnit * 10  // floor before data loads
 
     // --- Window Height ---
+    // preferredHeight sets the default popup size; no maximumHeight so the
+    // user can drag it taller.  Graph canvas fills all available space
+    // dynamically via Flickable.contentHeight.
+    //
+    // Minimum height breakdown (px):
+    //   title (header) ........  20
+    //   gap below title ........   6
+    //   graph canvas (min) .....  46
+    //   time axis (footer) .....  20
+    //   horizontal scrollbar ...  12
+    //                           ----
+    //                            104
     Layout.preferredHeight: 160
-    Layout.minimumHeight:   160
-    Layout.maximumHeight:   160
+    Layout.minimumHeight:   104
 
     collapseMarginsHint: true
 
@@ -34,6 +45,9 @@ PlasmaExtras.Representation {
     property var queryBucketsFull: []
     property int bucketCount: queryBucketsFull ? queryBucketsFull.length : 0
 
+    property var clientBucketsFull: []
+    property int clientBucketCount: clientBucketsFull ? clientBucketsFull.length : 0
+
     property int barWidth: 4
     property int barGap: 1
 
@@ -43,12 +57,17 @@ PlasmaExtras.Representation {
         yAxisWidth + bucketCount * (barWidth + barGap)
 
     //
-    // Scroll the graph to show the most recent (right-most) data.
+    // Scroll each graph to show the most recent (right-most) data.
     // Called via Qt.callLater so bindings have settled before we read sizes.
     //
-    function scrollToEnd() {
-        var fl = graphScrollView.contentItem
-        if (fl) fl.contentX = Math.max(0, fl.contentWidth - fl.width)
+    function scrollQueryToEnd() {
+        queryFlickable.contentX =
+            Math.max(0, queryFlickable.contentWidth - queryFlickable.width)
+    }
+
+    function scrollClientToEnd() {
+        clientFlickable.contentX =
+            Math.max(0, clientFlickable.contentWidth - clientFlickable.width)
     }
 
     //
@@ -56,8 +75,14 @@ PlasmaExtras.Representation {
     //
     function updateQueryBucketsFull(buckets) {
         queryBucketsFull = buckets
-        graph.requestPaint()
-        Qt.callLater(scrollToEnd)
+        queryGraph.requestPaint()
+        Qt.callLater(scrollQueryToEnd)
+    }
+
+    function updateClientBucketsFull(buckets) {
+        clientBucketsFull = buckets
+        clientGraph.requestPaint()
+        Qt.callLater(scrollClientToEnd)
     }
 
     Connections {
@@ -70,24 +95,42 @@ PlasmaExtras.Representation {
                 updateQueryBucketsFull(rootItem.latestQueryBucketsFull)
             }
         }
+
+        function onLatestClientBucketsFullChanged() {
+            if (rootItem.latestClientBucketsFull &&
+                rootItem.latestClientBucketsFull.length > 0) {
+
+                updateClientBucketsFull(rootItem.latestClientBucketsFull)
+            }
+        }
     }
 
     onVisibleChanged: {
-        if (visible &&
-            rootItem &&
-            rootItem.latestQueryBucketsFull &&
-            rootItem.latestQueryBucketsFull.length > 0) {
+        if (visible && rootItem) {
 
-            updateQueryBucketsFull(rootItem.latestQueryBucketsFull)
+            if (rootItem.latestQueryBucketsFull &&
+                rootItem.latestQueryBucketsFull.length > 0) {
+
+                updateQueryBucketsFull(rootItem.latestQueryBucketsFull)
+            }
+
+            if (rootItem.latestClientBucketsFull &&
+                rootItem.latestClientBucketsFull.length > 0) {
+
+                updateClientBucketsFull(rootItem.latestClientBucketsFull)
+            }
         }
     }
 
     Component.onCompleted: {
-        if (rootItem &&
-            rootItem.latestQueryBucketsFull &&
-            rootItem.latestQueryBucketsFull.length > 0) {
+        if (rootItem) {
+            if(rootItem.latestQueryBucketsFull && rootItem.latestQueryBucketsFull.length > 0) {
+                updateQueryBucketsFull(rootItem.latestQueryBucketsFull)
+            }
 
-            updateQueryBucketsFull(rootItem.latestQueryBucketsFull)
+            if(rootItem.latestClientBucketsFull && rootItem.latestClientBucketsFull.length > 0) {
+                updateClientBucketsFull(rootItem.latestClientBucketsFull)
+            }
         }
     }
 
@@ -99,15 +142,23 @@ PlasmaExtras.Representation {
     //
     // --- Query graph view ---
     //
+    // Layout (top → bottom):
+    //   queryTitleBar  — fixed 20 px title strip
+    //   queryFlickable — graph canvas, fills remaining space
+    //   timeAxis       — fixed 20 px time labels
+    //   queryHScrollBar — horizontal scrollbar, shown as needed
+    //
+    // queryHScrollBar and timeAxis are plain siblings of queryFlickable so
+    // the anchor chain is strictly top-down with no circular dependencies.
+    // Two mutually-exclusive Bindings keep the scrollbar and flickable in sync.
+    //
     Item {
         id: queryView
         anchors.fill: parent
         visible: !fullView.hasError && fullView.showingQuery
 
-        // --- Title ---
-        // Fixed 20 px strip; kept outside the ScrollView so it never scrolls.
         Item {
-            id: titleBar
+            id: queryTitleBar
             anchors.top:   parent.top
             anchors.left:  parent.left
             anchors.right: parent.right
@@ -122,66 +173,156 @@ PlasmaExtras.Representation {
             }
         }
 
-        // --- Scrollable graph + time axis ---
-        // Both scroll together so hour labels stay aligned with bars.
-        // The scrollbar appears only when content is wider than the popup.
-        ScrollView {
-            id: graphScrollView
-            anchors.top:       titleBar.bottom
+        ScrollBar {
+            id: queryHScrollBar
+            anchors.bottom: parent.bottom
+            anchors.left:   parent.left
+            anchors.right:  parent.right
+            orientation:    Qt.Horizontal
+            size:           queryFlickable.visibleArea.widthRatio
+            policy:         ScrollBar.AsNeeded
+        }
+
+        TimeAxis {
+            id: timeAxis
+            anchors.bottom: queryHScrollBar.top
+            anchors.left:   parent.left
+            anchors.right:  parent.right
+            xOffset:     fullView.yAxisWidth - queryFlickable.contentX
+            bucketCount: fullView.bucketCount
+            barWidth:    fullView.barWidth
+            barGap:      fullView.barGap
+        }
+
+        Flickable {
+            id: queryFlickable
+            anchors.top:       queryTitleBar.bottom
             anchors.topMargin: 6
             anchors.left:      parent.left
             anchors.right:     parent.right
-            anchors.bottom:    parent.bottom
+            anchors.bottom:    timeAxis.top
             clip: true
 
-            ScrollBar.horizontal.policy: ScrollBar.AsNeeded
-            ScrollBar.vertical.policy:   ScrollBar.AlwaysOff
-
-            // Tell the Flickable how wide the full content really is
             contentWidth:  fullView.contentNaturalWidth
-            contentHeight: graphScrollView.height
+            contentHeight: queryFlickable.height
+            flickableDirection: Flickable.HorizontalFlick
 
             Item {
-                width:  graphScrollView.contentWidth
-                height: graphScrollView.height
+                width:  queryFlickable.contentWidth
+                height: queryFlickable.height
 
                 QueryGraphFull {
-                    id: graph
-                    anchors.top:          parent.top
-                    anchors.left:         parent.left
-                    anchors.right:        parent.right
-                    anchors.bottom:       timeAxis.top
-                    anchors.bottomMargin: 6
+                    id: queryGraph
+                    anchors.fill: parent
                     yAxisWidth:   fullView.yAxisWidth
                     queryBuckets: fullView.queryBucketsFull
                     barWidth:     fullView.barWidth
                     barGap:       fullView.barGap
                 }
-
-                // height: 20 is defined in TimeAxis.qml itself
-                TimeAxis {
-                    id: timeAxis
-                    anchors.bottom: parent.bottom
-                    anchors.left:   parent.left
-                    anchors.right:  parent.right
-                    xOffset:     fullView.yAxisWidth
-                    bucketCount: fullView.bucketCount
-                    barWidth:    fullView.barWidth
-                    barGap:      fullView.barGap
-                }
             }
+        }
+
+        // Flickable → scrollbar: track scroll position when not dragging
+        Binding {
+            target:   queryHScrollBar
+            property: "position"
+            when:     !queryHScrollBar.pressed
+            value:    queryFlickable.visibleArea.xPosition
+        }
+        // Scrollbar → flickable: drive contentX when user drags the bar
+        Binding {
+            target:   queryFlickable
+            property: "contentX"
+            when:     queryHScrollBar.pressed
+            value:    queryHScrollBar.position * queryFlickable.contentWidth
         }
     }
 
     //
-    // --- Client graph placeholder ---
+    // --- Client graph view ---
     //
-    Kirigami.PlaceholderMessage {
-        anchors.centerIn: parent
+    Item {
+        id: clientView
+        anchors.fill: parent
         visible: !fullView.hasError && fullView.showingClient
-        icon.name: "office-chart-bar"
-        text: "Client graph"
-        explanation: "Coming soon"
+
+        Item {
+            id: clientTitleBar
+            anchors.top:   parent.top
+            anchors.left:  parent.left
+            anchors.right: parent.right
+            height: 20
+
+            Text {
+                anchors.verticalCenter: parent.verticalCenter
+                text:           "Queries by client"
+                font.pixelSize: 14
+                font.bold:      true
+                color:          Kirigami.Theme.textColor
+            }
+        }
+
+        ScrollBar {
+            id: clientHScrollBar
+            anchors.bottom: parent.bottom
+            anchors.left:   parent.left
+            anchors.right:  parent.right
+            orientation:    Qt.Horizontal
+            size:           clientFlickable.visibleArea.widthRatio
+            policy:         ScrollBar.AsNeeded
+        }
+
+        TimeAxis {
+            id: timeAxisClient
+            anchors.bottom: clientHScrollBar.top
+            anchors.left:   parent.left
+            anchors.right:  parent.right
+            xOffset:     fullView.yAxisWidth - clientFlickable.contentX
+            bucketCount: fullView.clientBucketCount
+            barWidth:    fullView.barWidth
+            barGap:      fullView.barGap
+        }
+
+        Flickable {
+            id: clientFlickable
+            anchors.top:       clientTitleBar.bottom
+            anchors.topMargin: 6
+            anchors.left:      parent.left
+            anchors.right:     parent.right
+            anchors.bottom:    timeAxisClient.top
+            clip: true
+
+            contentWidth:  fullView.contentNaturalWidth
+            contentHeight: clientFlickable.height
+            flickableDirection: Flickable.HorizontalFlick
+
+            Item {
+                width:  clientFlickable.contentWidth
+                height: clientFlickable.height
+
+                ClientGraphFull {
+                    id: clientGraph
+                    anchors.fill:  parent
+                    yAxisWidth:    fullView.yAxisWidth
+                    clientBuckets: fullView.clientBucketsFull
+                    barWidth:      fullView.barWidth
+                    barGap:        fullView.barGap
+                }
+            }
+        }
+
+        Binding {
+            target:   clientHScrollBar
+            property: "position"
+            when:     !clientHScrollBar.pressed
+            value:    clientFlickable.visibleArea.xPosition
+        }
+        Binding {
+            target:   clientFlickable
+            property: "contentX"
+            when:     clientHScrollBar.pressed
+            value:    clientHScrollBar.position * clientFlickable.contentWidth
+        }
     }
 
     //

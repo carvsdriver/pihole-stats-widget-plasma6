@@ -120,7 +120,7 @@ PlasmoidItem {
          * for now, just get the compact view up and running.
          * I'm guessing that I'll somehow need multiple fullrepresentation views.  I'll cross
          * that bridget when I come to it.
-         *
+         */
         if (fullRepresentationItem &&
             fullRepresentationItem.updateClientBucketsFull) {
 
@@ -128,7 +128,6 @@ PlasmoidItem {
                 latestClientBucketsFull
             )
         }
-        */
      }
 
     //
@@ -202,6 +201,15 @@ PlasmoidItem {
 
             root.fullRepresentationItem.updateQueryBucketsFull(
                 latestQueryBucketsFull
+            )
+        }
+        
+        if (root.fullRepresentationItem &&
+            latestClientBucketsFull &&
+            latestClientBucketsFull.length > 0) {
+
+            root.fullRepresentationItem.updateClientBucketsFull(
+                latestClientBucketsFull
             )
         }
     }

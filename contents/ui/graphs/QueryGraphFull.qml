@@ -1,7 +1,7 @@
 import QtQuick 2.15
 
 Canvas {
-    id: graph
+    id: queryGraph
 
     antialiasing: true
     renderTarget: Canvas.Image
@@ -35,7 +35,7 @@ Canvas {
             return
 
         var ctx = getContext("2d")
-        graph.canvasSize = Qt.size(width * dpr, height * dpr)
+        queryGraph.canvasSize = Qt.size(width * dpr, height * dpr)
 
         ctx.reset()
         ctx.scale(dpr, dpr)

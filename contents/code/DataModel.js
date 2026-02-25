@@ -311,6 +311,27 @@ function refreshIncremental(onUpdate) {
 }
 
 //
+// --- DNS Blocking Control ---
+//
+
+function getDnsBlocking(callback) {
+    if (!Session.isSessionValid()) { callback({ ok: false }); return }
+    Api.PiHoleClient.getDnsBlocking(
+        Session.getApiUrl(), Session.getSid(), Session.getCsrf(), callback)
+}
+
+// enabled: true = re-enable, false = disable
+// timer:   seconds to auto-re-enable (0 or null = permanent)
+function setDnsBlocking(enabled, timer, callback) {
+    if (!Session.isSessionValid()) { callback(false); return }
+    const body = enabled
+        ? { blocking: true }
+        : { blocking: false, timer: timer || 0 }
+    Api.PiHoleClient.dnsBlockControl(
+        Session.getApiUrl(), Session.getSid(), Session.getCsrf(), callback, body)
+}
+
+//
 // --- Session setup (forwarded to SessionManager) ---
 // Engine.qml must call these through DataModel so they reach
 // the same SessionManager instance that startSession/loadHistory use.

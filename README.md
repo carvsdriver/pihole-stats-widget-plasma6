@@ -5,7 +5,7 @@ A KDE Plasma 6 panel widget that displays live Pi-hole DNS query statistics as s
 ## Features
 
 - **Compact panel view** — two mini bar graphs sit side-by-side in your panel: one for total query history, one for per-client activity.  Clicking either graph opens the full popup.
-- **Full popup view** — a resizable scrollable graph with tooltips showing up to 24 hours of 10-minute query buckets, with a time axis and horizontal scrollbar.
+- **Full popup view** — a resizable scrollable graph with tooltips showing up to 24 hours of 10-minute query buckets, with a time axis, horizontal scrollbar and DNS Disable/Enable button.
 - **Query graph** — stacked bars broken down by query type: forwarded (green), cached (blue), blocked (red), and other (grey).
 - **Client graph** — stacked bars with one colour per client, sorted by total query volume so the most active clients are always consistently coloured.
 - **Auto-reconnect** — if the session expires or the connection drops, the widget retries automatically.

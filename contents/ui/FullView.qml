@@ -70,6 +70,17 @@ PlasmaExtras.Representation {
             Math.max(0, clientFlickable.contentWidth - clientFlickable.width)
     }
 
+    function openAdminConsole() {
+        let base = plasmoid.configuration.apiurl || ""
+        if (!base) return
+        base = base.replace(/\/+$/, "")
+            .replace(/\/admin\/api\.php$/, "")
+            .replace(/\/admin\/api$/, "")
+            .replace(/\/api\.php$/, "")
+            .replace(/\/api$/, "")
+        Qt.openUrlExternally(base + "/admin")
+    }
+
     //
     // Public API for main.qml
     //
@@ -222,6 +233,14 @@ PlasmaExtras.Representation {
             }
         }
 
+        // Covers only the graph canvas — not the title bar, time axis, or scrollbar.
+        MouseArea {
+            anchors.fill: queryFlickable
+            acceptedButtons: Qt.LeftButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: fullView.openAdminConsole()
+        }
+
         // Flickable → scrollbar: track scroll position when not dragging
         Binding {
             target:   queryHScrollBar
@@ -311,6 +330,14 @@ PlasmaExtras.Representation {
             }
         }
 
+        // Covers only the graph canvas — not the title bar, time axis, or scrollbar.
+        MouseArea {
+            anchors.fill: clientFlickable
+            acceptedButtons: Qt.LeftButton
+            cursorShape: Qt.PointingHandCursor
+            onClicked: fullView.openAdminConsole()
+        }
+
         Binding {
             target:   clientHScrollBar
             property: "position"
@@ -325,30 +352,41 @@ PlasmaExtras.Representation {
         }
     }
 
+
     //
-    // --- Fire up the admin console on click ---
+    // --- Pi-hole blocking toggle button ---
+    // Button in the top-right corner.
+    // Green = blocking active; red = temporarily disabled.
+    // Click disables for 60s, or re-enables immediately if already disabled.
     //
-    MouseArea {
-        anchors.fill: parent
-        acceptedButtons: Qt.LeftButton
-        cursorShape: Qt.PointingHandCursor
+    Rectangle {
+        id: blockingToggle
+        z: 10
+        anchors.top:       parent.top
+        anchors.right:     parent.right
+        anchors.topMargin: 2
+        height: 16
+        width:  blockingLabel.implicitWidth + 16
+        radius: 8
+        visible: !fullView.hasError
 
-        onClicked: {
-            let base = plasmoid.configuration.apiurl || ""
-            if (!base) return
+        color: rootItem && rootItem.piholeBlocking ? "#4CAF50" : "#F44336"
+        Behavior on color { ColorAnimation { duration: 150 } }
 
-            base = base.replace(/\/+$/, "")
+        Text {
+            id: blockingLabel
+            anchors.centerIn: parent
+            text:           rootItem && rootItem.piholeBlocking ? "Enable" : "Disable"
+            color:          "white"
+            font.pixelSize: 10
+            font.bold:      true
+        }
 
-            base = base
-                .replace(/\/admin\/api\.php$/, "")
-                .replace(/\/admin\/api$/, "")
-                .replace(/\/api\.php$/, "")
-                .replace(/\/api$/, "")
-
-            // Final admin console URL
-            const adminUrl = base + "/admin"
-
-            Qt.openUrlExternally(adminUrl)
+        MouseArea {
+            anchors.fill: parent
+            hoverEnabled: true
+            cursorShape:  Qt.PointingHandCursor
+            onClicked:    if (rootItem) rootItem.toggleBlocking()
         }
     }
 

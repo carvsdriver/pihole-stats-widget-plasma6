@@ -46,6 +46,9 @@ PlasmoidItem {
     // Bound directly to the persisted flag so it updates reactively.
     property bool widgetConfigured: plasmoid.configuration.configured === true
 
+    // Mirrors Pi-hole's blocking state; synced at login and on each toggle.
+    property bool piholeBlocking: true
+
     // Guards Connections handlers from firing during QML construction
     // before Component.onCompleted has run the startup logic.
     property bool startupComplete: false
@@ -177,6 +180,19 @@ PlasmoidItem {
         function onApiurlChanged()    { if (root.startupComplete) root.restartEngine() }
         function onPasswordChanged()  { if (root.startupComplete) root.restartEngine() }
         function onConfiguredChanged() { if (root.startupComplete) root.restartEngine() }
+    }
+
+    Connections {
+        target: Engine.Engine
+        function onBlockingStatusReceived(blocking) { root.piholeBlocking = blocking }
+    }
+
+    // If blocking: disable for 60 s. If disabled: re-enable immediately.
+    function toggleBlocking() {
+        const enable = !root.piholeBlocking
+        Engine.Engine.setDnsBlocking(enable, enable ? 0 : 60, ok => {
+            if (ok) root.piholeBlocking = enable
+        })
     }
 
     //

@@ -1,9 +1,19 @@
-function httpPost(url, body, callback) {
+//
+// PiHoleClient.js
+// 
+// Client library for interacting with the Pi-hole API, including authentication, session management, and data retrieval.
+//
+
+
+function httpPost(url, body, callback, csrf = null, sid = null) {
     const xhr = new XMLHttpRequest();
     xhr.open("POST", url, true);
 
     xhr.setRequestHeader("Content-Type", "application/json");
     xhr.setRequestHeader("Accept", "application/json");
+
+    if (csrf) xhr.setRequestHeader("X-CSRF-Token", csrf);
+    if (sid) xhr.setRequestHeader("Cookie", "sid=" + sid);
 
     xhr.onreadystatechange = () => {
         if (xhr.readyState === XMLHttpRequest.DONE)
@@ -128,6 +138,24 @@ function testConnection(apiBase, password, callback) {
 }
 
 //
+// --- DNS Blocking Control ---
+//
+function getDnsBlocking(apiBase, sid, csrf, callback) {
+    httpGet(apiBase + "/dns/blocking", sid, csrf, xhr => {
+        try {
+            const parsed = JSON.parse(xhr.responseText)
+            callback({ ok: xhr.status === 200, blocking: parsed.blocking === true })
+        } catch (_) { callback({ ok: false }) }
+    })
+}
+
+function dnsBlockControl(apiBase, sid, csrf, callback, body) {
+    httpPost(apiBase + "/dns/blocking", body, xhr => {
+        callback(xhr.status === 200)
+    }, csrf, sid)
+}
+
+//
 // --- Stats & History ---
 //
 function getSummary(apiBase, sid, csrf, callback) {
@@ -194,5 +222,7 @@ var PiHoleClient = {
     getHistory,
     getQueryTypes,
     getUpstreams,
-    getClientHistory
+    getClientHistory,
+    getDnsBlocking,
+    dnsBlockControl
 };

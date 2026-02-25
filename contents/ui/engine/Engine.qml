@@ -9,6 +9,8 @@ Item {
 
     property var onUpdateCallback: null
 
+    signal blockingStatusReceived(bool blocking)
+
     Timer {
         id: minuteSyncTimer
         repeat: false
@@ -25,6 +27,18 @@ Item {
         onTriggered: {
             Data.refreshIncremental(engine.onUpdateCallback)
         }
+    }
+
+    function getDnsBlocking(callback) {
+        Data.getDnsBlocking(callback)
+    }
+
+    // enabled=true → re-enable; enabled=false → disable for `timer` seconds
+    function setDnsBlocking(enabled, timer, callback) {
+        Data.setDnsBlocking(enabled, timer, ok => {
+            if (ok) engine.blockingStatusReceived(enabled)
+            if (callback) callback(ok)
+        })
     }
 
     function restart(apiUrl, password, onUpdate, plasmoidObj, rootItem) {
@@ -55,6 +69,10 @@ Item {
             console.log("[engine] Session ready → loading initial buckets")
 
             Data.loadInitial(engine.onUpdateCallback)
+
+            Data.getDnsBlocking(result => {
+                if (result.ok) engine.blockingStatusReceived(result.blocking)
+            })
 
             minuteSyncTimer.interval = Data.msUntilNextMinute()
             minuteSyncTimer.start()

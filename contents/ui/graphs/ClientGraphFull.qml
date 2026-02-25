@@ -149,6 +149,7 @@ Canvas {
         //
         // --- Bars (left → right, oldest → newest) ---
         // Each bar is stacked with one segment per client, bottom to top.
+        // Zero-count buckets get a 1px placeholder bar instead of nothing.
         //
         var x = barX0
 
@@ -158,6 +159,14 @@ Canvas {
             var bucketTotal = 0
             for (var k = 0; k < clientIds.length; k++)
                 bucketTotal += (bucket[clientIds[k]] || 0)
+
+            if (bucketTotal === 0) {
+                // 1px placeholder centered in the bar slot
+                ctx.fillStyle = "rgba(255,255,255,0.2)"
+                ctx.fillRect(x + Math.floor(barWidth / 2), 0, 1, height)
+                x += (barWidth + barGap)
+                continue
+            }
 
             var totalH = (bucketTotal / axisMax) * height
             var y = height
@@ -216,7 +225,7 @@ Canvas {
             entries.sort(function(a, b) { return b.count - a.count })
 
             if (entries.length === 0) {
-                currentTooltip = ""
+                currentTooltip = "No Data"
                 return
             }
 

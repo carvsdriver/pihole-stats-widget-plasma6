@@ -14,11 +14,15 @@ PlasmoidItem {
     // Hardcoded to avoid a race where compact.implicitWidth resolves to 0
     // if Plasma creates the compact representation lazily after this binding
     // is first evaluated.
-    // Value = 2 × (compactBars × (compactBarWidth + compactBarGap)) + 2
-    //       = 2 × (6 × 5) + 2 = 62 px
-    implicitWidth:         62
-    Layout.preferredWidth: 62
-    Layout.minimumWidth:   62
+    // Horizontal: 2 × (6 × 5) + 2 = 62 px wide, panel height tall
+    // Vertical:   panel width wide, 2 × (6 × 5) + 2 = 62 px tall
+    readonly property bool isVerticalPanel:
+        plasmoid.formFactor === PlasmaCore.Types.Vertical
+
+    implicitWidth: isVerticalPanel ? 0  : 62
+    Layout.preferredWidth: isVerticalPanel ? -1 : 62
+    Layout.minimumWidth: isVerticalPanel ? 0  : 62
+    Layout.preferredHeight: isVerticalPanel ? 62 : -1
 
     //
     // Latest data streams from DataModel

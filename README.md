@@ -1,4 +1,4 @@
-# Pi-hole Widget v2
+# KDE Plasma 6 Pi-hole Widget
 
 A KDE Plasma 6 panel widget that displays live Pi-hole DNS query statistics as scrollable bar graphs.
 
@@ -16,6 +16,10 @@ A KDE Plasma 6 panel widget that displays live Pi-hole DNS query statistics as s
 - KDE Plasma 6
 - Pi-hole v6 (API v6 required)
 - A Pi-hole API password (set in the Pi-hole web interface under Settings → API)
+
+## Known Issues
+
+- Multiple installations on the same desktop create data conflicts.  Only add this to a single panel once beause it's unlikely that I'll fix this.
 
 ## Installation
 
@@ -61,3 +65,5 @@ GPL-3.0-or-later — see [https://www.gnu.org/licenses/gpl-3.0.html](https://www
 ## Author
 
 Dave Carey — carvsdriver@gmail.com
+
+I got bored, so I built this.  Also ... I like shiny objects and gabage crowding my panels.

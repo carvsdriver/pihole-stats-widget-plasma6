@@ -47,10 +47,10 @@ Item {
         // 3. Configure SessionManager
         Data.setCredentials(apiUrl, password)
 
-        // 3. Store callback
+        // 4. Store callback
         engine.onUpdateCallback = onUpdate
 
-        // 4. Now safe to start session
+        // 5. Now safe to start session
         Data.startSession(() => {
             console.log("[engine] Session ready → loading initial buckets")
 

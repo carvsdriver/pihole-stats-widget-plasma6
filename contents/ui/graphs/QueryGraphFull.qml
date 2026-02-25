@@ -100,6 +100,7 @@ Canvas {
 
         //
         // --- Bars (left → right, oldest → newest) ---
+        // Zero-count buckets get a 1px placeholder bar instead of nothing.
         //
         var x = barX0
 
@@ -110,15 +111,21 @@ Canvas {
             var cached    = b.cached    || 0
             var blocked   = b.blocked   || 0
             var other     = b.other     || 0
-
             var total = forwarded + cached + blocked + other
 
-            var totalH = (total / axisMax) * height
+            if (total === 0) {
+                // 1px placeholder centered in the bar slot
+                ctx.fillStyle = "rgba(255,255,255,0.2)"
+                ctx.fillRect(x + Math.floor(barWidth / 2), 0, 1, height)
+                x += (barWidth + barGap)
+                continue
+            }
 
-            var fH = total === 0 ? 0 : (forwarded / total) * totalH
-            var cH = total === 0 ? 0 : (cached    / total) * totalH
-            var bH = total === 0 ? 0 : (blocked   / total) * totalH
-            var oH = total === 0 ? 0 : (other     / total) * totalH
+            var totalH = (total / axisMax) * height
+            var fH = (forwarded / total) * totalH
+            var cH = (cached    / total) * totalH
+            var bH = (blocked   / total) * totalH
+            var oH = (other     / total) * totalH
 
             var y = height
 
@@ -181,7 +188,7 @@ Canvas {
             var total     = forwarded + cached + blocked + other
 
             if (total === 0) {
-                currentTooltip = ""
+                currentTooltip = "No Data"
                 return
             }
 

@@ -7,18 +7,29 @@ MouseArea {
     id: compact
 
     clip: true
-    implicitHeight: Kirigami.Units.iconSizes.smallMedium
 
     //
     // --- Compact graph dimensions (single source of truth) ---
     // Each graph slot: bars × (barWidth + barGap) = 6 × 5 = 30 px
-    // Total widget:    2 × 30 + graphRow.spacing (2)   = 62 px
+    // Horizontal total: 2 × 30 + graphRow.spacing (2) = 62 px
+    // Vertical total:   30 + 30 + graphRow.spacing (2) = 62 px tall
     //
     readonly property int compactBars:     6   // buckets shown in compact view
     readonly property int compactBarWidth: 4   // px per bar (logical pixels)
     readonly property int compactBarGap:   1   // px gap between bars
 
-    implicitWidth: 2 * compactBars * (compactBarWidth + compactBarGap) + 2
+    readonly property bool isVertical:
+        plasmoid.formFactor === PlasmaCore.Types.Vertical
+
+    // Horizontal: wide widget, panel-height tall
+    // Vertical:   panel-width wide, two stacked graphs tall
+    implicitWidth: isVertical
+        ? compactBars * (compactBarWidth + compactBarGap)
+        : 2 * compactBars * (compactBarWidth + compactBarGap) + 2
+
+    implicitHeight: isVertical
+        ? 2 * compactBars * (compactBarWidth + compactBarGap) + 2
+        : Kirigami.Units.iconSizes.smallMedium
 
     // Plasmoid root, passed from main.qml
     property var rootItem
@@ -32,8 +43,11 @@ MouseArea {
     acceptedButtons: Qt.LeftButton
     onPressed: wasExpanded = rootItem.expanded
     onClicked: function(mouse) {
-        // Divide at the horizontal midpoint: left half = query, right half = client
-        rootItem.activeGraph = (mouse.x < compact.width / 2) ? "query" : "client"
+        // Horizontal: left half = query, right half = client
+        // Vertical:   top half  = query, bottom half = client
+        rootItem.activeGraph = isVertical
+            ? ((mouse.y < compact.height / 2) ? "query" : "client")
+            : ((mouse.x < compact.width  / 2) ? "query" : "client")
         rootItem.expanded = !wasExpanded
     }
 
@@ -64,33 +78,42 @@ MouseArea {
     }
 
     //
-    // --- Graph Row: QueryGraph (left) | ClientGraph (right) ---
+    // --- Graph layout: side-by-side (horizontal panel) or stacked (vertical panel) ---
     //
-    // Each graph takes exactly half the available width so both are always
-    // visible regardless of the panel slot size.  The paint routines use a
-    // fixed step (barWidth + barGap) so bars are always exactly compactBarWidth
-    // px wide; any extra canvas space beyond 6 bars is left as empty background.
+    // Horizontal: QueryGraph (left) | ClientGraph (right)
+    // Vertical:   QueryGraph (top)  / ClientGraph (bottom)
     //
-    Row {
+    // Grid with columns=2 gives side-by-side; columns=1 gives a vertical stack.
+    //
+    Grid {
         id: graphRow
         anchors.fill: parent
         spacing: 2
+        columns: compact.isVertical ? 1 : 2
 
         // Hide both graphs when not configured or in error state
         opacity: rootItem.widgetConfigured && rootItem.lastError === "" ? 1 : 0
 
         QueryGraph {
             id: queryGraph
-            width:    Math.floor((parent.width - parent.spacing) / 2)
-            height:   parent.height
+            width: compact.isVertical
+                ? parent.width
+                : Math.floor((parent.width  - graphRow.spacing) / 2)
+            height: compact.isVertical
+                ? Math.floor((parent.height - graphRow.spacing) / 2)
+                : parent.height
             barWidth: compact.compactBarWidth
-            barGap:   compact.compactBarGap
+            barGap: compact.compactBarGap
         }
 
         ClientGraph {
             id: clientGraph
-            width:    Math.floor((parent.width - parent.spacing) / 2)
-            height:   parent.height
+            width: compact.isVertical
+                ? parent.width
+                : Math.floor((parent.width  - graphRow.spacing) / 2)
+            height: compact.isVertical
+                ? Math.floor((parent.height - graphRow.spacing) / 2)
+                : parent.height
             barWidth: compact.compactBarWidth
             barGap:   compact.compactBarGap
         }

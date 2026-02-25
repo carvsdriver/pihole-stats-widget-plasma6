@@ -326,6 +326,33 @@ PlasmaExtras.Representation {
     }
 
     //
+    // --- Fire up the admin console on click ---
+    //
+    MouseArea {
+        anchors.fill: parent
+        acceptedButtons: Qt.LeftButton
+        cursorShape: Qt.PointingHandCursor
+
+        onClicked: {
+            let base = plasmoid.configuration.apiurl || ""
+            if (!base) return
+
+            base = base.replace(/\/+$/, "")
+
+            base = base
+                .replace(/\/admin\/api\.php$/, "")
+                .replace(/\/admin\/api$/, "")
+                .replace(/\/api\.php$/, "")
+                .replace(/\/api$/, "")
+
+            // Final admin console URL
+            const adminUrl = base + "/admin"
+
+            Qt.openUrlExternally(adminUrl)
+        }
+    }
+
+    //
     // --- Setup required (first run, not yet configured) ---
     //
     Kirigami.PlaceholderMessage {

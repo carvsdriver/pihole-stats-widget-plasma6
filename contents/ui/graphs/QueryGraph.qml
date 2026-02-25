@@ -27,9 +27,6 @@ Canvas {
     // --- Paint Routine ---
     //
     onPaint: {
-        if (!queryBuckets || queryBuckets.length === 0)
-            return
-
         var ctx = getContext("2d")
         graph.canvasSize = Qt.size(width * dpr, height * dpr)
 
@@ -37,44 +34,50 @@ Canvas {
         ctx.scale(dpr, dpr)
         ctx.clearRect(0, 0, width, height)
 
+        var step  = barWidth + barGap
+        var slots = Math.floor(width / step)
+        if (slots <= 0) return
+
+        // Max over available data for proportional bar heights
         var maxVal = 1
-        for (var j = 0; j < queryBuckets.length; j++) {
-            var bj = queryBuckets[j]
-            var tj = (bj.forwarded || 0) + (bj.cached || 0) +
-                     (bj.blocked  || 0) + (bj.other  || 0)
-            if (tj > maxVal) maxVal = tj
+        if (queryBuckets) {
+            for (var j = 0; j < queryBuckets.length; j++) {
+                var bj = queryBuckets[j]
+                var tj = (bj.forwarded || 0) + (bj.cached || 0) +
+                         (bj.blocked  || 0) + (bj.other  || 0)
+                if (tj > maxVal) maxVal = tj
+            }
         }
 
-        if (maxVal <= 0)
-            return
+        var bw = barWidth
 
         //
         // Fixed-step rendering: bars are always exactly barWidth px wide
-        // regardless of canvas width.  Any remaining canvas space to the
-        // right is simply left empty (background shows through).
-        //
-        var n    = queryBuckets.length
-        var step = barWidth + barGap                // fixed px per bar slot
-        var bw   = barWidth                         // always exactly barWidth
-
+        // regardless of canvas width.
+        // Slots beyond queryBuckets.length get a 1px placeholder bar.
         // Draw left → right (oldest to newest)
-        for (var i = 0; i < n; i++) {
-            var b = queryBuckets[i]
+        for (var i = 0; i < slots; i++) {
             var x = i * step
+            var b = (queryBuckets && i < queryBuckets.length) ? queryBuckets[i] : null
 
-            var forwarded = b.forwarded || 0
-            var cached    = b.cached    || 0
-            var blocked   = b.blocked   || 0
-            var other     = b.other     || 0
-
+            var forwarded = b ? (b.forwarded || 0) : 0
+            var cached    = b ? (b.cached    || 0) : 0
+            var blocked   = b ? (b.blocked   || 0) : 0
+            var other     = b ? (b.other     || 0) : 0
             var total = forwarded + cached + blocked + other
 
-            var totalH = (total / maxVal) * height
+            if (total === 0) {
+                // 1px placeholder centered in the bar slot
+                ctx.fillStyle = "rgba(255,255,255,0.2)"
+                ctx.fillRect(x + Math.floor(bw / 2), 0, 1, height)
+                continue
+            }
 
-            var fH = total === 0 ? 0 : (forwarded / total) * totalH
-            var cH = total === 0 ? 0 : (cached    / total) * totalH
-            var bH = total === 0 ? 0 : (blocked   / total) * totalH
-            var oH = total === 0 ? 0 : (other     / total) * totalH
+            var totalH = (total / maxVal) * height
+            var fH = (forwarded / total) * totalH
+            var cH = (cached    / total) * totalH
+            var bH = (blocked   / total) * totalH
+            var oH = (other     / total) * totalH
 
             var y = height
 

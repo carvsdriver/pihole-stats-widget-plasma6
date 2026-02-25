@@ -58,15 +58,16 @@ Canvas {
     // --- Paint Routine ---
     //
     onPaint: {
-        if (!clientBuckets || clientBuckets.length === 0)
-            return
-
         var ctx = getContext("2d")
         graph.canvasSize = Qt.size(width * dpr, height * dpr)
 
         ctx.reset()
         ctx.scale(dpr, dpr)
         ctx.clearRect(0, 0, width, height)
+
+        var step  = barWidth + barGap
+        var slots = Math.floor(width / step)
+        if (slots <= 0) return
 
         //
         // Build a stable ordered list of all client IDs sorted by total
@@ -75,48 +76,50 @@ Canvas {
         // ... this is the 'maybe' part of assigning colors.
         //
         var totals = {}
-        for (var j = 0; j < clientBuckets.length; j++) {
-            var bj = clientBuckets[j]
-            for (var cj in bj)
-                totals[cj] = (totals[cj] || 0) + (bj[cj] || 0)
+        if (clientBuckets) {
+            for (var j = 0; j < clientBuckets.length; j++) {
+                var bj = clientBuckets[j]
+                for (var cj in bj)
+                    totals[cj] = (totals[cj] || 0) + (bj[cj] || 0)
+            }
         }
 
         var clientIds = Object.keys(totals)
         clientIds.sort(function(a, b) { return totals[b] - totals[a] })
 
-        if (clientIds.length === 0)
-            return
-
         //
         // Compute max bucket total for proportional bar heights.
         //
         var maxVal = 1
-        for (var j = 0; j < clientBuckets.length; j++) {
-            var bj = clientBuckets[j]
-            var bt = 0
-            for (var cj in bj) bt += bj[cj] || 0
-            if (bt > maxVal) maxVal = bt
+        if (clientBuckets) {
+            for (var j = 0; j < clientBuckets.length; j++) {
+                var bj = clientBuckets[j]
+                var bt = 0
+                for (var cj in bj) bt += bj[cj] || 0
+                if (bt > maxVal) maxVal = bt
+            }
         }
 
-        //
-        // Fixed-step rendering: bars are always exactly barWidth px wide
-        // regardless of canvas width (mirrors QueryGraph behaviour).
-        //
-        var n    = clientBuckets.length
-        var step = barWidth + barGap
-        var bw   = barWidth
+        var bw = barWidth
 
-        //
         // Draw left → right (oldest to newest).
-        //
-        for (var i = 0; i < n; i++) {
-            var bucket = clientBuckets[i]
+        // Slots beyond clientBuckets.length get a 1px placeholder bar.
+        for (var i = 0; i < slots; i++) {
             var x = i * step
+            var bucket = (clientBuckets && i < clientBuckets.length) ? clientBuckets[i] : null
 
-            // Total queries in this bucket
             var bucketTotal = 0
-            for (var k = 0; k < clientIds.length; k++)
-                bucketTotal += (bucket[clientIds[k]] || 0)
+            if (bucket) {
+                for (var k = 0; k < clientIds.length; k++)
+                    bucketTotal += (bucket[clientIds[k]] || 0)
+            }
+
+            if (bucketTotal === 0) {
+                // 1px placeholder centered in the bar slot
+                ctx.fillStyle = "rgba(255,255,255,0.2)"
+                ctx.fillRect(x + Math.floor(bw / 2), 0, 1, height)
+                continue
+            }
 
             var totalH = (bucketTotal / maxVal) * height
             var y = height

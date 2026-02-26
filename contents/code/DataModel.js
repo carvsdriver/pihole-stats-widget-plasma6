@@ -4,6 +4,11 @@
 var lastHistoryTimestamp = 0
 var lastClientHistoryTimestamp = 0
 
+// Set when a new Pi-hole window is detected; the new bar is pushed on the
+// next 1-minute refresh so it has actual data instead of being empty.
+var queryNewBarPending  = false
+var clientNewBarPending = false
+
 var streams = {
     // --- Query streams ---
     queryCompact: {
@@ -209,6 +214,8 @@ function loadInitial(onUpdate) {
                 : emptyQueryBucket()
             streams[key].currentCount = 0
         }
+        queryNewBarPending  = false
+        clientNewBarPending = false
 
         for (let i = 0; i < history.length; i++) {
             const sample = history[i]
@@ -265,17 +272,27 @@ function refreshIncremental(onUpdate) {
         const bucket = bucketFromSample(sample)
 
         if (sample.timestamp === lastHistoryTimestamp) {
-            console.log("[DataModel] Updating most recent query bar in-place")
-            if (streams.queryCompact.buckets.length > 0)
-                streams.queryCompact.buckets[streams.queryCompact.buckets.length - 1] = bucket
-            if (streams.queryFull.buckets.length > 0)
-                streams.queryFull.buckets[streams.queryFull.buckets.length - 1] = bucket
+            if (queryNewBarPending) {
+                // One minute after the boundary: push the new bar now that
+                // it has real data instead of being empty.
+                streams.queryCompact.buckets.push(bucket)
+                if (streams.queryCompact.buckets.length > streams.queryCompact.maxBuckets)
+                    streams.queryCompact.buckets.shift()
+                streams.queryFull.buckets.push(bucket)
+                if (streams.queryFull.buckets.length > streams.queryFull.maxBuckets)
+                    streams.queryFull.buckets.shift()
+                queryNewBarPending = false
+            } else {
+                // Normal same-minute: update last bar in-place.
+                if (streams.queryCompact.buckets.length > 0)
+                    streams.queryCompact.buckets[streams.queryCompact.buckets.length - 1] = bucket
+                if (streams.queryFull.buckets.length > 0)
+                    streams.queryFull.buckets[streams.queryFull.buckets.length - 1] = bucket
+            }
         } else {
-            console.log("[DataModel] New Pi-hole query bucket → appending")
+            // New Pi-hole window detected: don't push yet, wait one refresh.
             lastHistoryTimestamp = sample.timestamp
-            const minute = new Date(sample.timestamp * 1000).getMinutes()
-            updateBucketStream(streams.queryCompact, sample, minute)
-            updateBucketStream(streams.queryFull, sample, minute)
+            queryNewBarPending = true
         }
         onUpdate({
             queryBucketsCompact: streams.queryCompact.buckets.slice(),
@@ -289,17 +306,23 @@ function refreshIncremental(onUpdate) {
             const clientBucket = clientBucketFromSample(entry.data || {})
 
             if (entry.timestamp === lastClientHistoryTimestamp) {
-                console.log("[DataModel] Updating most recent client bar in-place")
-                if (streams.clientCompact.buckets.length > 0)
-                    streams.clientCompact.buckets[streams.clientCompact.buckets.length - 1] = clientBucket
-                if (streams.clientFull.buckets.length > 0)
-                    streams.clientFull.buckets[streams.clientFull.buckets.length - 1] = clientBucket
+                if (clientNewBarPending) {
+                    streams.clientCompact.buckets.push(clientBucket)
+                    if (streams.clientCompact.buckets.length > streams.clientCompact.maxBuckets)
+                        streams.clientCompact.buckets.shift()
+                    streams.clientFull.buckets.push(clientBucket)
+                    if (streams.clientFull.buckets.length > streams.clientFull.maxBuckets)
+                        streams.clientFull.buckets.shift()
+                    clientNewBarPending = false
+                } else {
+                    if (streams.clientCompact.buckets.length > 0)
+                        streams.clientCompact.buckets[streams.clientCompact.buckets.length - 1] = clientBucket
+                    if (streams.clientFull.buckets.length > 0)
+                        streams.clientFull.buckets[streams.clientFull.buckets.length - 1] = clientBucket
+                }
             } else {
-                console.log("[DataModel] New Pi-hole client bucket → appending")
                 lastClientHistoryTimestamp = entry.timestamp
-                const minute = new Date(entry.timestamp * 1000).getMinutes()
-                updateClientBucketStream(streams.clientCompact, entry.data || {}, minute)
-                updateClientBucketStream(streams.clientFull,    entry.data || {}, minute)
+                clientNewBarPending = true
             }
         }
 

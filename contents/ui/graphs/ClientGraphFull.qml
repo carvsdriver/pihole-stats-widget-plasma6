@@ -161,9 +161,8 @@ Canvas {
                 bucketTotal += (bucket[clientIds[k]] || 0)
 
             if (bucketTotal === 0) {
-                // 1px placeholder centered in the bar slot
                 ctx.fillStyle = "rgba(255,255,255,0.2)"
-                ctx.fillRect(x + Math.floor(barWidth / 2), 0, 1, height)
+                ctx.fillRect(x, height - 2, barWidth, 2)
                 x += (barWidth + barGap)
                 continue
             }

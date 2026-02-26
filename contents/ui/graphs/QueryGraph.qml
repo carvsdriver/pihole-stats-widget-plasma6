@@ -67,9 +67,8 @@ Canvas {
             var total = forwarded + cached + blocked + other
 
             if (total === 0) {
-                // 1px placeholder centered in the bar slot
                 ctx.fillStyle = "rgba(255,255,255,0.2)"
-                ctx.fillRect(x + Math.floor(bw / 2), 0, 1, height)
+                ctx.fillRect(x, height - 2, bw, 2)
                 continue
             }
 

@@ -376,7 +376,7 @@ PlasmaExtras.Representation {
         Text {
             id: blockingLabel
             anchors.centerIn: parent
-            text:           rootItem && rootItem.piholeBlocking ? "Enable" : "Disable"
+            text:           rootItem && rootItem.piholeBlocking ? "Enable Blocking" : "Disable Blocking"
             color:          "white"
             font.pixelSize: 10
             font.bold:      true

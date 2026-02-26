@@ -2,7 +2,7 @@
 
 set -e
 
-PLUGIN_ID="pihole-widget-kde-v2"
+PLUGIN_ID="pihole-widget-kde"
 LOCAL_DIR="$HOME/.local/share/plasma/plasmoids/$PLUGIN_ID"
 SYSTEM_DIR="/usr/share/plasma/plasmoids/$PLUGIN_ID"
 
@@ -37,5 +37,8 @@ kpackagetool6 --type Plasma/Applet --install .
 echo "Restarting plasmashell..."
 kquitapp6 plasmashell || true
 plasmashell --replace &>/dev/null &
+
+echo "Creating deployable package..."
+zip -r pihole-widget-kde.plasmoid metadata.json icon.png contents/
 
 echo "=== Done ==="

@@ -50,9 +50,49 @@ Canvas {
         return hashColor(id)
     }
 
-    onClientBucketsChanged: requestPaint()
-    onWidthChanged:         requestPaint()
-    onHeightChanged:        requestPaint()
+    //
+    // --- Current-bar animation ---
+    //
+    property real animatedLastTotal: 0
+    property int _prevBucketCount: 0
+
+    NumberAnimation {
+        id: growAnim
+        target: graph
+        property: "animatedLastTotal"
+        duration: 400
+        easing.type: Easing.OutCubic
+    }
+
+    onClientBucketsChanged: {
+        if (!clientBuckets || clientBuckets.length === 0) {
+            growAnim.stop()
+            animatedLastTotal = 0
+            _prevBucketCount = 0
+            requestPaint()
+            return
+        }
+
+        var last = clientBuckets[clientBuckets.length - 1]
+        var newTotal = 0
+        for (var k in last) newTotal += (last[k] || 0)
+
+        if (clientBuckets.length !== _prevBucketCount)
+            animatedLastTotal = 0
+
+        _prevBucketCount = clientBuckets.length
+
+        growAnim.stop()
+        growAnim.from = animatedLastTotal
+        growAnim.to = newTotal
+        growAnim.start()
+
+        requestPaint()
+    }
+
+    onAnimatedLastTotalChanged: requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
 
     //
     // --- Paint Routine ---
@@ -68,6 +108,8 @@ Canvas {
         var step  = barWidth + barGap
         var slots = Math.floor(width / step)
         if (slots <= 0) return
+
+        var lastIdx = clientBuckets ? clientBuckets.length - 1 : -1
 
         //
         // Build a stable ordered list of all client IDs sorted by total
@@ -88,7 +130,8 @@ Canvas {
         clientIds.sort(function(a, b) { return totals[b] - totals[a] })
 
         //
-        // Compute max bucket total for proportional bar heights.
+        // Compute max bucket total from real data (not animated) so other bars
+        // stay stable during the current-bar grow animation.
         //
         var maxVal = 1
         if (clientBuckets) {
@@ -114,22 +157,29 @@ Canvas {
                     bucketTotal += (bucket[clientIds[k]] || 0)
             }
 
-            if (bucketTotal === 0) {
+            var drawTotal = bucketTotal
+            var scale = 1.0
+            if (i === lastIdx && bucketTotal > 0) {
+                scale = animatedLastTotal / bucketTotal
+                drawTotal = animatedLastTotal
+            }
+
+            if (drawTotal === 0) {
                 ctx.fillStyle = "rgba(255,255,255,0.2)"
                 ctx.fillRect(x, height - 2, bw, 2)
                 continue
             }
 
-            var totalH = (bucketTotal / maxVal) * height
+            var totalH = (drawTotal / maxVal) * height
             var y = height
 
             // Stack one segment per client, bottom to top
             for (var k = 0; k < clientIds.length; k++) {
                 var clientId = clientIds[k]
-                var count    = bucket[clientId] || 0
+                var count = (bucket[clientId] || 0) * scale
                 if (count === 0) continue
 
-                var segH = (count / bucketTotal) * totalH
+                var segH = (count / drawTotal) * totalH
 
                 ctx.fillStyle = colorForClient(clientId, k)
                 ctx.fillRect(x, y - segH, bw, segH)

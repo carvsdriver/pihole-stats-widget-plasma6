@@ -199,6 +199,24 @@ PlasmoidItem {
         function onBlockingStatusReceived(blocking) { root.piholeBlocking = blocking }
     }
 
+    // Fires slightly after the timed disable expires to re-sync blocking state.
+    // Only started when blocking is disabled with a non-zero timer.
+    Timer {
+        id: blockingReEnableTimer
+        repeat: false
+        onTriggered: {
+            Engine.Engine.getDnsBlocking(result => {
+                if (result.ok) {
+                    root.piholeBlocking = result.blocking
+                    if (result.blocking) {
+                        root.blockingDisabledAt = 0
+                        root.blockingDisableSeconds = 0
+                    }
+                }
+            })
+        }
+    }
+
     function toggleBlocking() {
         const enable = !root.piholeBlocking
         const timers = [0, 10, 30, 60, 300]
@@ -210,9 +228,14 @@ PlasmoidItem {
                 if (enable) {
                     root.blockingDisabledAt = 0
                     root.blockingDisableSeconds = 0
+                    blockingReEnableTimer.stop()
                 } else {
                     root.blockingDisabledAt = Date.now() / 1000
                     root.blockingDisableSeconds = timer
+                    if (timer > 0) {
+                        blockingReEnableTimer.interval = (timer + 2) * 1000
+                        blockingReEnableTimer.start()
+                    }
                 }
             }
         })

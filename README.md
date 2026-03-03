@@ -1,6 +1,6 @@
 # KDE Plasma 6 Pi-hole Widget
 
-A KDE Plasma 6 panel widget that displays live Pi-hole DNS query statistics as scrollable bar graphs.
+A KDE Plasma 6 panel widget that displays live Pi-hole DNS query statistics. Includes both total queries and clients statistics with an expandable fullview that shows previous 24h of history that mirrors the Pi-hole admin console. The widget allows for multiple views (1 graph, both, none) as well as API endpoint configuration.
 
 ## Features
 

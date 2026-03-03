@@ -20,6 +20,12 @@ Canvas {
 
     property real dpr: Screen.devicePixelRatio
 
+    // Full bucket dataset used only for computing client color rankings.
+    // Defaults to clientBuckets so the graph works standalone, but should
+    // be set to the full history so compact and full views share the same
+    // palette assignment for each client.
+    property var rankingBuckets: clientBuckets
+
     //
     // Palette + hash fallback so each client always maps to the same color.
     // Clients are sorted by total query count so the most active clients
@@ -118,9 +124,10 @@ Canvas {
         // ... this is the 'maybe' part of assigning colors.
         //
         var totals = {}
-        if (clientBuckets) {
-            for (var j = 0; j < clientBuckets.length; j++) {
-                var bj = clientBuckets[j]
+        var rb = rankingBuckets || clientBuckets
+        if (rb) {
+            for (var j = 0; j < rb.length; j++) {
+                var bj = rb[j]
                 for (var cj in bj)
                     totals[cj] = (totals[cj] || 0) + (bj[cj] || 0)
             }

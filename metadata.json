@@ -8,9 +8,9 @@
     "X-Plasma-HasFullRepresentation": true,
     "KPlugin": {
         "Id": "pihole-widget-kde",
-        "Name": "Pi-hole Widget",
-        "Icon": "icon",
-        "Description": "Plasma 6 widget for Pi-hole statistics",
+        "Name": "Pi-hole Widget (Unofficial)",
+        "Icon": "pihole-widget-kde",
+        "Description": "Unofficial Plasma 6 widget for Pi-hole statistics",
         "Version": "1.0.0",
         "License": "GPL-3.0-or-later",
         "Website": "https://bitbucket.org/carvsdriver/pihole-stats-widget-plasma6",

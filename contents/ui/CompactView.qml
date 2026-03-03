@@ -11,43 +11,84 @@ MouseArea {
     //
     // --- Compact graph dimensions (single source of truth) ---
     // Each graph slot: bars × (barWidth + barGap) = 6 × 5 = 30 px
-    // Horizontal total: 2 × 30 + graphRow.spacing (2) = 62 px
-    // Vertical total:   30 + 30 + graphRow.spacing (2) = 62 px tall
+    // Horizontal total: graphCount × 30 + (graphCount > 1 ? 2 : 0)
+    // Vertical total: same formula for height
     //
-    readonly property int compactBars:     6   // buckets shown in compact view
+    readonly property int compactBars: 6   // buckets shown in compact view
     readonly property int compactBarWidth: 4   // px per bar (logical pixels)
-    readonly property int compactBarGap:   1   // px gap between bars
+    readonly property int compactBarGap: 1   // px gap between bars
 
     readonly property bool isVertical:
         plasmoid.formFactor === PlasmaCore.Types.Vertical
 
+    // Which graphs / modes are enabled in config
+    readonly property bool showQueryGraph: plasmoid.configuration.showQueryGraph
+    readonly property bool showClientGraph: plasmoid.configuration.showClientGraph
+    readonly property bool showFullView: plasmoid.configuration.showFullView
+    readonly property bool compactShowIcon: plasmoid.configuration.compactShowIcon
+    readonly property bool showBoth: showQueryGraph && showClientGraph
+    readonly property int graphCount:
+        (showQueryGraph ? 1 : 0) + (showClientGraph ? 1 : 0)
+
     // Horizontal: wide widget, panel-height tall
-    // Vertical:   panel-width wide, two stacked graphs tall
+    // Vertical:   panel-width wide, stacked graphs tall
+    readonly property int slotPx: compactBars * (compactBarWidth + compactBarGap)
+
     implicitWidth: isVertical
-        ? compactBars * (compactBarWidth + compactBarGap)
-        : 2 * compactBars * (compactBarWidth + compactBarGap) + 2
+        ? slotPx
+        : graphCount * slotPx + (showBoth ? 2 : 0)
 
     implicitHeight: isVertical
-        ? 2 * compactBars * (compactBarWidth + compactBarGap) + 2
+        ? graphCount * slotPx + (showBoth ? 2 : 0)
         : Kirigami.Units.iconSizes.smallMedium
 
     // Plasmoid root, passed from main.qml
     property var rootItem
 
     //
-    // --- Click to toggle popup ---
-    // Clicking the left graph (QueryGraph) opens the query full view.
-    // Clicking the right graph (ClientGraph) opens the client full view.
+    // --- Admin console helper ---
+    // Strips the /api suffix from the configured URL and opens /admin.
+    // Mirrors the same function in FullView.qml.
+    //
+    function openAdminConsole() {
+        let base = plasmoid.configuration.apiurl || ""
+        if (!base) return
+        base = base.replace(/\/+$/, "")
+            .replace(/\/admin\/api\.php$/, "")
+            .replace(/\/admin\/api$/, "")
+            .replace(/\/api\.php$/, "")
+            .replace(/\/api$/, "")
+        Qt.openUrlExternally(base + "/admin")
+    }
+
+    //
+    // --- Click handler ---
+    // Icon mode:       always opens the full view with both graphs stacked
+    //                  (or admin console if showFullView is off).
+    // Graph mode:      routes left/right (or top/bottom) click to the
+    //                  appropriate single graph, or admin console.
     //
     property bool wasExpanded: false
     acceptedButtons: Qt.LeftButton
     onPressed: wasExpanded = rootItem.expanded
     onClicked: function(mouse) {
-        // Horizontal: left half = query, right half = client
-        // Vertical:   top half  = query, bottom half = client
-        rootItem.activeGraph = isVertical
-            ? ((mouse.y < compact.height / 2) ? "query" : "client")
-            : ((mouse.x < compact.width  / 2) ? "query" : "client")
+        if (!compact.showFullView) {
+            openAdminConsole()
+            return
+        }
+
+        if (compact.compactShowIcon) {
+            // Icon mode: always show both graphs in the popup
+            rootItem.activeGraph = "both"
+        } else if (compact.showBoth) {
+            // Horizontal: left half = query, right half = client
+            // Vertical: top half  = query, bottom half = client
+            rootItem.activeGraph = isVertical
+                ? ((mouse.y < compact.height / 2) ? "query" : "client")
+                : ((mouse.x < compact.width / 2) ? "query" : "client")
+        } else {
+            rootItem.activeGraph = compact.showQueryGraph ? "query" : "client"
+        }
         rootItem.expanded = !wasExpanded
     }
 
@@ -78,29 +119,77 @@ MouseArea {
     }
 
     //
+    // --- Icon-mode overlay ---
+    // Shown when the user has chosen to display an icon instead of mini-graphs.
+    // Hidden by the configure/error icons above (those have higher stacking order).
+    //
+
+    Kirigami.Icon {
+        anchors.centerIn: parent
+        source: Qt.resolvedUrl("../icons/hicolor/256x256/apps/pihole-widget-kde.png")
+        width: 32
+        height: 32
+
+        visible: compact.compactShowIcon &&
+                 rootItem.widgetConfigured &&
+                 rootItem.lastError === ""
+    }
+
+    // Red diagonal slash over the icon when blocking is disabled (icon mode only)
+    Canvas {
+        anchors.centerIn: parent
+        width: 32; height: 32
+        visible: compact.compactShowIcon &&
+                 rootItem && rootItem.widgetConfigured &&
+                 rootItem.lastError === "" &&
+                 !rootItem.piholeBlocking
+        Component.onCompleted: requestPaint()
+        onVisibleChanged: if (visible) requestPaint()
+        onPaint: {
+            var ctx = getContext("2d")
+            ctx.reset()
+            ctx.strokeStyle = "#F44336"
+            ctx.lineWidth   = 3
+            ctx.lineCap     = "round"
+            ctx.beginPath()
+            ctx.moveTo(0, 0)
+            ctx.lineTo(width, height)
+            ctx.stroke()
+        }
+    }
+
+    //
     // --- Graph layout: side-by-side (horizontal panel) or stacked (vertical panel) ---
     //
     // Horizontal: QueryGraph (left) | ClientGraph (right)
     // Vertical:   QueryGraph (top)  / ClientGraph (bottom)
     //
     // Grid with columns=2 gives side-by-side; columns=1 gives a vertical stack.
+    // The entire Grid is hidden in icon mode.
     //
     Grid {
         id: graphRow
         anchors.fill: parent
-        spacing: 2
-        columns: compact.isVertical ? 1 : 2
+        spacing: compact.showBoth ? 2 : 0
+        columns: (compact.isVertical || !compact.showBoth) ? 1 : 2
 
-        // Hide both graphs when not configured or in error state
-        opacity: rootItem.widgetConfigured && rootItem.lastError === "" ? 1 : 0
+        // Hidden in icon mode or when not configured / in error state
+        opacity: !compact.compactShowIcon &&
+                 rootItem.widgetConfigured &&
+                 rootItem.lastError === "" ? 1 : 0
 
         QueryGraph {
             id: queryGraph
+            visible: compact.showQueryGraph
             width: compact.isVertical
                 ? parent.width
-                : Math.floor((parent.width  - graphRow.spacing) / 2)
+                : compact.showBoth
+                    ? Math.floor((parent.width - graphRow.spacing) / 2)
+                    : parent.width
             height: compact.isVertical
-                ? Math.floor((parent.height - graphRow.spacing) / 2)
+                ? compact.showBoth
+                    ? Math.floor((parent.height - graphRow.spacing) / 2)
+                    : parent.height
                 : parent.height
             barWidth: compact.compactBarWidth
             barGap: compact.compactBarGap
@@ -108,14 +197,56 @@ MouseArea {
 
         ClientGraph {
             id: clientGraph
+            visible: compact.showClientGraph
+            rankingBuckets: rootItem ? rootItem.latestClientBucketsFull : null
             width: compact.isVertical
                 ? parent.width
-                : Math.floor((parent.width  - graphRow.spacing) / 2)
+                : compact.showBoth
+                    ? Math.floor((parent.width - graphRow.spacing) / 2)
+                    : parent.width
             height: compact.isVertical
-                ? Math.floor((parent.height - graphRow.spacing) / 2)
+                ? compact.showBoth
+                    ? Math.floor((parent.height - graphRow.spacing) / 2)
+                    : parent.height
                 : parent.height
             barWidth: compact.compactBarWidth
             barGap:   compact.compactBarGap
+        }
+    }
+
+    // Dark overlay + no-symbol when blocking is disabled (graph mode only)
+    Rectangle {
+        anchors.fill: parent
+        visible: !compact.compactShowIcon &&
+                 rootItem && rootItem.widgetConfigured &&
+                 rootItem.lastError === "" &&
+                 !rootItem.piholeBlocking
+        color: Qt.rgba(0, 0, 0, 0.8)
+
+        Canvas {
+            anchors.centerIn: parent
+            readonly property int size: Math.max(10, Math.min(parent.width, parent.height) - 6)
+            width: size; height: size
+            Component.onCompleted: requestPaint()
+            onPaint: {
+                var ctx = getContext("2d")
+                ctx.reset()
+                var r  = width / 2 - 1
+                var cx = width / 2; var cy = height / 2
+                ctx.strokeStyle = "#F44336"
+                ctx.lineWidth   = 2
+                ctx.lineCap     = "round"
+                // Circle
+                ctx.beginPath()
+                ctx.arc(cx, cy, r, 0, 2 * Math.PI)
+                ctx.stroke()
+                // Slash (upper-right to lower-left within the circle)
+                var d = r * 0.707   // r × cos(45°)
+                ctx.beginPath()
+                ctx.moveTo(cx + d, cy - d)
+                ctx.lineTo(cx - d, cy + d)
+                ctx.stroke()
+            }
         }
     }
 

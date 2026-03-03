@@ -33,12 +33,17 @@ rm -rf ~/.cache/kioexec || true
 echo "Installing plasmoid..."
 kpackagetool6 --type Plasma/Applet --install .
 
+# 4a. Update icon cache so the bundled icon is found
+kbuildsycoca6 --noincremental 2>/dev/null || true
+
 # 5. Restart plasmashell
 echo "Restarting plasmashell..."
 kquitapp6 plasmashell || true
 plasmashell --replace &>/dev/null &
 
-echo "Creating deployable package..."
-zip -r pihole-widget-kde.plasmoid metadata.json icon.png contents/
+VERSION=$(grep -oP '"Version":\s*"\K[^"]+' metadata.json)
+echo "Creating deployable package (v${VERSION})..."
+mkdir -p releases
+zip -r "releases/pihole-widget-kde-${VERSION}.plasmoid" metadata.json contents/
 
 echo "=== Done ==="

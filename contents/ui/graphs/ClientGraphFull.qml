@@ -1,5 +1,4 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
 
 Canvas {
     id: clientGraph
@@ -24,6 +23,12 @@ Canvas {
     property real yAxisWidth: 42
 
     property real dpr: Screen.devicePixelRatio
+
+    // Scroll position and viewport width from the parent Flickable.
+    // When set, maxVal is computed only from the currently visible bars
+    // so the Y axis rescales as the user scrolls.
+    property real scrollOffset:  0
+    property real viewportWidth: width
 
     //
     // Palette + hash fallback so each client always maps to the same color.
@@ -56,8 +61,10 @@ Canvas {
     }
 
     onClientBucketsChanged: requestPaint()
-    onWidthChanged:         requestPaint()
-    onHeightChanged:        requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    onScrollOffsetChanged: requestPaint()
+    onViewportWidthChanged: requestPaint()
 
     //
     // --- Paint Routine ---
@@ -92,10 +99,22 @@ Canvas {
             return
 
         //
-        // Compute max bucket total across all buckets for axis scaling.
+        // Compute max bucket total across the currently visible bars only,
+        // so the Y axis rescales as the user scrolls.
         //
+        var step = barWidth + barGap
+        var firstVisible = Math.floor(Math.max(0, scrollOffset - yAxisWidth) / step)
+        var lastVisible = Math.min(
+            clientBuckets.length - 1,
+            Math.floor((scrollOffset + viewportWidth - yAxisWidth) / step)
+        )
+        if (firstVisible > lastVisible) {
+            firstVisible = 0
+            lastVisible = clientBuckets.length - 1
+        }
+
         var maxVal = 1
-        for (var j = 0; j < clientBuckets.length; j++) {
+        for (var j = firstVisible; j <= lastVisible; j++) {
             var bj = clientBuckets[j]
             var bt = 0
             for (var cj in bj) bt += bj[cj] || 0
@@ -103,15 +122,11 @@ Canvas {
         }
 
         //
-        // Round maxVal up to a "nice" axis ceiling so grid lines land on
-        // round numbers (e.g. 0 / 400 / 800 / 1,200 / 1,600).
+        // Round maxVal up to the nearest 100 for the axis ceiling.
         //
         var gridTicks = 4
-        var rawStep   = maxVal / gridTicks
-        var mag       = Math.pow(10,
-                            Math.floor(Math.log(Math.max(rawStep, 1)) / Math.LN10))
-        var niceStep  = Math.ceil(rawStep / mag) * mag
-        var axisMax   = niceStep * gridTicks
+        var axisMax = Math.max(100, Math.ceil(maxVal / 100) * 100)
+        var niceStep = axisMax / gridTicks
 
         if (axisMax <= 0)
             return
@@ -185,60 +200,4 @@ Canvas {
         }
     }
 
-    //
-    // --- Hover Tooltip ---
-    //
-    MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-
-        property string currentTooltip: ""
-
-        ToolTip.visible: containsMouse && currentTooltip !== ""
-        ToolTip.delay:   300
-        ToolTip.text:    currentTooltip
-
-        onPositionChanged: function(mouse) {
-            if (mouse.x < yAxisWidth) {
-                currentTooltip = ""
-                return
-            }
-
-            var step = barWidth + barGap
-            var idx  = Math.floor((mouse.x - yAxisWidth) / step)
-
-            if (!clientBuckets || idx < 0 || idx >= clientBuckets.length) {
-                currentTooltip = ""
-                return
-            }
-
-            var bucket = clientBuckets[idx]
-
-            // Sort clients in this bucket by count descending
-            var entries = []
-            for (var id in bucket) {
-                var c = bucket[id] || 0
-                if (c > 0) entries.push({ id: id, count: c })
-            }
-            entries.sort(function(a, b) { return b.count - a.count })
-
-            if (entries.length === 0) {
-                currentTooltip = "No Data"
-                return
-            }
-
-            var maxShow = 5
-            var lines   = []
-            for (var k = 0; k < Math.min(entries.length, maxShow); k++)
-                lines.push(entries[k].id + ": " + entries[k].count)
-
-            if (entries.length > maxShow)
-                lines.push("+ " + (entries.length - maxShow) + " more")
-
-            currentTooltip = lines.join("\n")
-        }
-
-        onExited: currentTooltip = ""
-    }
 }

@@ -22,6 +22,25 @@
         <entry name="configured" type="Bool">
             <default>false</default>
         </entry>
+        <!-- Compact view graph visibility. At least one must be true. -->
+        <entry name="showQueryGraph" type="Bool">
+            <default>true</default>
+        </entry>
+        <entry name="showClientGraph" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- When false, clicking the compact view opens the admin console instead of the popup. -->
+        <entry name="showFullView" type="Bool">
+            <default>true</default>
+        </entry>
+        <!-- When true, show an icon in the compact view instead of the mini-graphs. -->
+        <entry name="compactShowIcon" type="Bool">
+            <default>false</default>
+        </entry>
+        <!-- Index into disable-duration options (0=indefinitely, 1=10s, 2=30s, 3=60s, 4=5min) -->
+        <entry name="disableTimerIndex" type="Int">
+            <default>3</default>
+        </entry>
     </group>
 
     <group name="Session">

@@ -12,13 +12,23 @@ Kirigami.FormLayout {
     // by Plasma's config dialog infrastructure.  Changing them here updates
     // plasmoid.configuration.* on Apply / OK.
     //
-    property alias cfg_apiurl:   apiUrlField.text
+    property alias cfg_apiurl: apiUrlField.text
     property alias cfg_password: passwordField.text
+    property alias cfg_showQueryGraph: queryGraphCheck.checked
+    property alias cfg_showClientGraph: clientGraphCheck.checked
+    property alias cfg_showFullView: fullViewCheck.checked
+    property alias cfg_compactShowIcon: showIconCheck.checked
+    property alias cfg_disableTimerIndex: disableTimerCombo.currentIndex
 
     // Write configured = true directly when the user opens this page.
     // Using a direct assignment instead of the cfg_ mechanism avoids a failure
     // when the key is missing from a stale installation's config/main.xml.
     Component.onCompleted: plasmoid.configuration.configured = true
+
+    Kirigami.Separator {
+        Kirigami.FormData.label: i18n("API Configuration")
+        Kirigami.FormData.isSection: true
+    }
 
     QQC2.TextField {
         id: apiUrlField
@@ -67,5 +77,48 @@ Kirigami.FormLayout {
         visible: false
         showCloseButton: true
         Layout.preferredWidth: 200
+    }
+
+    Kirigami.Separator {
+        Kirigami.FormData.label: i18n("Display Configuration")
+        Kirigami.FormData.isSection: true
+    }
+
+    QQC2.CheckBox {
+        id: showIconCheck
+        Kirigami.FormData.label: i18n("Compact view:")
+        text: i18n("Show icon instead of graphs")
+    }
+
+    QQC2.CheckBox {
+        id: fullViewCheck
+        Kirigami.FormData.label: i18n("On click:")
+        text: i18n("Show full view graphs")
+    }
+
+    QQC2.CheckBox {
+        id: queryGraphCheck
+        Kirigami.FormData.label: i18n("Compact graphs:")
+        text: i18n("Query graph")
+        // Disabled in icon mode (graphs aren't shown) or when it's the only one checked
+        enabled: !showIconCheck.checked && clientGraphCheck.checked
+    }
+
+    QQC2.CheckBox {
+        id: clientGraphCheck
+        Kirigami.FormData.label: ""
+        text: i18n("Client graph")
+        enabled: !showIconCheck.checked && queryGraphCheck.checked
+    }
+
+    Kirigami.Separator {
+        Kirigami.FormData.label: i18n("Blocking")
+        Kirigami.FormData.isSection: true
+    }
+
+    QQC2.ComboBox {
+        id: disableTimerCombo
+        Kirigami.FormData.label: i18n("Disable duration:")
+        model: [i18n("Indefinitely"), i18n("10 seconds"), i18n("30 seconds"), i18n("60 seconds"), i18n("5 minutes")]
     }
 }

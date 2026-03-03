@@ -19,12 +19,10 @@ var loginCooldownSeconds = 5
 // Retry system
 var loginRetryActive = false
 var loginRetryCount = 0
-var loginRetrySecondsRemaining = 60
 var MAX_RETRIES = 10
 var retryTimersInitialized = false
 
 var loginRetryTimer = null
-var retryCountdownTimer = null
 
 // External callback
 var onLoginSuccess = null
@@ -96,10 +94,8 @@ function invalidateSession() {
     if (!loginRetryActive) {
         loginRetryActive = true
         loginRetryCount = 0
-        loginRetrySecondsRemaining = 60
 
         if (loginRetryTimer) loginRetryTimer.start()
-        if (retryCountdownTimer) retryCountdownTimer.start()
     }
 }
 
@@ -118,8 +114,7 @@ function forceReset() {
     loginRetryActive = false
     loginRetryCount  = 0
 
-    if (loginRetryTimer)     loginRetryTimer.stop()
-    if (retryCountdownTimer) retryCountdownTimer.stop()
+    if (loginRetryTimer) loginRetryTimer.stop()
 
     if (plasmoidRef) {
         plasmoidRef.configuration.sessionSid     = ""
@@ -195,10 +190,8 @@ function doLogin(isRetry) {
                 console.log("[SessionManager] Starting login retry due to seats exceeded")
                 loginRetryActive = true
                 loginRetryCount = 0
-                loginRetrySecondsRemaining = 60
 
                 if (loginRetryTimer) loginRetryTimer.start()
-                if (retryCountdownTimer) retryCountdownTimer.start()
             }
             return
         }
@@ -215,7 +208,6 @@ function doLogin(isRetry) {
 
             loginRetryActive = false
             if (loginRetryTimer) loginRetryTimer.stop()
-            if (retryCountdownTimer) retryCountdownTimer.stop()
 
             if (onLoginFailure)
                 onLoginFailure("invalid_credentials")
@@ -235,10 +227,8 @@ function doLogin(isRetry) {
                 console.log("[SessionManager] Starting login retry due to bad request")
                 loginRetryActive = true
                 loginRetryCount = 0
-                loginRetrySecondsRemaining = 60
 
                 if (loginRetryTimer) loginRetryTimer.start()
-                if (retryCountdownTimer) retryCountdownTimer.start()
             }
             return
         }
@@ -262,7 +252,6 @@ function doLogin(isRetry) {
         loginRetryActive = false
         loginRetryCount = 0
         if (loginRetryTimer) loginRetryTimer.stop()
-        if (retryCountdownTimer) retryCountdownTimer.stop()
 
         if (onLoginSuccess)
             onLoginSuccess(sid, csrf)
@@ -324,21 +313,10 @@ function setupRetryTimers() {
         if (loginRetryCount >= MAX_RETRIES) {
             loginRetryActive = false
             if (loginRetryTimer) loginRetryTimer.stop()
-            if (retryCountdownTimer) retryCountdownTimer.stop()
             if (onLoginFailure)
                 onLoginFailure("retry_exhausted")
             return
         }
         performLogin(true)
-    })
-
-    retryCountdownTimer = Qt.createQmlObject(
-        'import QtQuick 2.0; Timer { interval: 1000; repeat: true }',
-        root
-    )
-    retryCountdownTimer.triggered.connect(() => {
-        loginRetrySecondsRemaining--
-        if (loginRetrySecondsRemaining <= 0)
-            loginRetrySecondsRemaining = 60
     })
 }

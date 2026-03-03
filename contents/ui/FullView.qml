@@ -14,26 +14,13 @@ PlasmaExtras.Representation {
     property int yAxisWidth: 42
 
     // --- Window Width ---
-    // Preferred width shows roughly half the history at a time; the scrollbar
-    // reveals the rest.  Natural full width = yAxisWidth + 144 × 5 = 762 px.
     Layout.preferredWidth: Kirigami.Units.gridUnit * 30  // ≈ 540 px
-    Layout.minimumWidth:   Kirigami.Units.gridUnit * 10  // floor before data loads
+    Layout.minimumWidth: Kirigami.Units.gridUnit * 10
+    Layout.maximumWidth: Kirigami.Units.gridUnit * 200 // ≈ 3600 px — allows horizontal resizing
 
     // --- Window Height ---
-    // preferredHeight sets the default popup size; no maximumHeight so the
-    // user can drag it taller.  Graph canvas fills all available space
-    // dynamically via Flickable.contentHeight.
-    //
-    // Minimum height breakdown (px):
-    //   title (header) ........  20
-    //   gap below title ........   6
-    //   graph canvas (min) .....  46
-    //   time axis (footer) .....  20
-    //   horizontal scrollbar ...  12
-    //                           ----
-    //                            104
-    Layout.preferredHeight: 160
-    Layout.minimumHeight:   104
+    Layout.preferredHeight: fullView.showingBoth ? 320 : 160
+    Layout.minimumHeight: fullView.showingBoth ? 200 : 104
 
     collapseMarginsHint: true
 
@@ -52,23 +39,8 @@ PlasmaExtras.Representation {
     property int barGap: 1
 
     // Natural pixel width of the full graph content
-    // (y-axis column + one slot per bucket)
     readonly property int contentNaturalWidth:
         yAxisWidth + bucketCount * (barWidth + barGap)
-
-    //
-    // Scroll each graph to show the most recent (right-most) data.
-    // Called via Qt.callLater so bindings have settled before we read sizes.
-    //
-    function scrollQueryToEnd() {
-        queryFlickable.contentX =
-            Math.max(0, queryFlickable.contentWidth - queryFlickable.width)
-    }
-
-    function scrollClientToEnd() {
-        clientFlickable.contentX =
-            Math.max(0, clientFlickable.contentWidth - clientFlickable.width)
-    }
 
     function openAdminConsole() {
         let base = plasmoid.configuration.apiurl || ""
@@ -87,13 +59,11 @@ PlasmaExtras.Representation {
     function updateQueryBucketsFull(buckets) {
         queryBucketsFull = buckets
         queryGraph.requestPaint()
-        Qt.callLater(scrollQueryToEnd)
     }
 
     function updateClientBucketsFull(buckets) {
         clientBucketsFull = buckets
         clientGraph.requestPaint()
-        Qt.callLater(scrollClientToEnd)
     }
 
     Connections {
@@ -118,7 +88,6 @@ PlasmaExtras.Representation {
 
     onVisibleChanged: {
         if (visible && rootItem) {
-
             if (rootItem.latestQueryBucketsFull &&
                 rootItem.latestQueryBucketsFull.length > 0) {
 
@@ -146,22 +115,13 @@ PlasmaExtras.Representation {
     }
 
     // Convenience: no error and a specific graph is active
-    readonly property bool hasError:      rootItem ? rootItem.lastError  !== "" : false
-    readonly property bool showingQuery:  rootItem ? rootItem.activeGraph === "query"  : true
+    readonly property bool hasError: rootItem ? rootItem.lastError !== "": false
+    readonly property bool showingQuery: rootItem ? rootItem.activeGraph === "query" : true
     readonly property bool showingClient: rootItem ? rootItem.activeGraph === "client" : false
+    readonly property bool showingBoth: rootItem ? rootItem.activeGraph === "both" : false
 
     //
     // --- Query graph view ---
-    //
-    // Layout (top → bottom):
-    //   queryTitleBar  — fixed 20 px title strip
-    //   queryFlickable — graph canvas, fills remaining space
-    //   timeAxis       — fixed 20 px time labels
-    //   queryHScrollBar — horizontal scrollbar, shown as needed
-    //
-    // queryHScrollBar and timeAxis are plain siblings of queryFlickable so
-    // the anchor chain is strictly top-down with no circular dependencies.
-    // Two mutually-exclusive Bindings keep the scrollbar and flickable in sync.
     //
     Item {
         id: queryView
@@ -190,7 +150,6 @@ PlasmaExtras.Representation {
             anchors.left:   parent.left
             anchors.right:  parent.right
             orientation:    Qt.Horizontal
-            size:           queryFlickable.visibleArea.widthRatio
             policy:         ScrollBar.AsNeeded
         }
 
@@ -214,9 +173,11 @@ PlasmaExtras.Representation {
             anchors.bottom:    timeAxis.top
             clip: true
 
-            contentWidth:  fullView.contentNaturalWidth
+            contentWidth: fullView.contentNaturalWidth
             contentHeight: queryFlickable.height
             flickableDirection: Flickable.HorizontalFlick
+
+            ScrollBar.horizontal: queryHScrollBar
 
             Item {
                 width:  queryFlickable.contentWidth
@@ -225,35 +186,46 @@ PlasmaExtras.Representation {
                 QueryGraphFull {
                     id: queryGraph
                     anchors.fill: parent
-                    yAxisWidth:   fullView.yAxisWidth
+                    yAxisWidth: fullView.yAxisWidth
                     queryBuckets: fullView.queryBucketsFull
-                    barWidth:     fullView.barWidth
-                    barGap:       fullView.barGap
+                    barWidth: fullView.barWidth
+                    barGap: fullView.barGap
+                    scrollOffset: queryFlickable.contentX
+                    viewportWidth: queryFlickable.width
                 }
             }
         }
 
-        // Covers only the graph canvas — not the title bar, time axis, or scrollbar.
         MouseArea {
             anchors.fill: queryFlickable
             acceptedButtons: Qt.LeftButton
+            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: fullView.openAdminConsole()
-        }
 
-        // Flickable → scrollbar: track scroll position when not dragging
-        Binding {
-            target:   queryHScrollBar
-            property: "position"
-            when:     !queryHScrollBar.pressed
-            value:    queryFlickable.visibleArea.xPosition
-        }
-        // Scrollbar → flickable: drive contentX when user drags the bar
-        Binding {
-            target:   queryFlickable
-            property: "contentX"
-            when:     queryHScrollBar.pressed
-            value:    queryHScrollBar.position * queryFlickable.contentWidth
+            onPositionChanged: function(mouse) {
+                var contentMouseX = mouse.x + queryFlickable.contentX
+                if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipText = ""; return }
+                var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
+                var buckets = fullView.queryBucketsFull
+                if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipText = ""; return }
+                var b = buckets[idx]
+                var forwarded = b.forwarded || 0
+                var cached    = b.cached    || 0
+                var blocked   = b.blocked   || 0
+                var other     = b.other     || 0
+                var total     = forwarded + cached + blocked + other
+                var pos = mapToItem(fullView, mouse.x, mouse.y)
+                graphTooltip.cursorX = pos.x
+                graphTooltip.cursorY = pos.y
+                if (total === 0) { graphTooltip.graphTooltipText = "No Data"; return }
+                graphTooltip.graphTooltipText = "Forwarded: " + forwarded +
+                                                "\nCached: "   + cached    +
+                                                "\nBlocked: "  + blocked   +
+                                                "\nOther: "    + other     +
+                                                "\nTotal: "    + total
+            }
+            onExited: graphTooltip.graphTooltipText = ""
         }
     }
 
@@ -287,7 +259,6 @@ PlasmaExtras.Representation {
             anchors.left:   parent.left
             anchors.right:  parent.right
             orientation:    Qt.Horizontal
-            size:           clientFlickable.visibleArea.widthRatio
             policy:         ScrollBar.AsNeeded
         }
 
@@ -311,9 +282,11 @@ PlasmaExtras.Representation {
             anchors.bottom:    timeAxisClient.top
             clip: true
 
-            contentWidth:  fullView.contentNaturalWidth
+            contentWidth: fullView.contentNaturalWidth
             contentHeight: clientFlickable.height
             flickableDirection: Flickable.HorizontalFlick
+
+            ScrollBar.horizontal: clientHScrollBar
 
             Item {
                 width:  clientFlickable.contentWidth
@@ -321,43 +294,350 @@ PlasmaExtras.Representation {
 
                 ClientGraphFull {
                     id: clientGraph
-                    anchors.fill:  parent
-                    yAxisWidth:    fullView.yAxisWidth
+                    anchors.fill: parent
+                    yAxisWidth: fullView.yAxisWidth
                     clientBuckets: fullView.clientBucketsFull
-                    barWidth:      fullView.barWidth
-                    barGap:        fullView.barGap
+                    barWidth: fullView.barWidth
+                    barGap: fullView.barGap
+                    scrollOffset: clientFlickable.contentX
+                    viewportWidth: clientFlickable.width
                 }
             }
         }
 
-        // Covers only the graph canvas — not the title bar, time axis, or scrollbar.
         MouseArea {
             anchors.fill: clientFlickable
             acceptedButtons: Qt.LeftButton
+            hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: fullView.openAdminConsole()
-        }
 
-        Binding {
-            target:   clientHScrollBar
-            property: "position"
-            when:     !clientHScrollBar.pressed
-            value:    clientFlickable.visibleArea.xPosition
-        }
-        Binding {
-            target:   clientFlickable
-            property: "contentX"
-            when:     clientHScrollBar.pressed
-            value:    clientHScrollBar.position * clientFlickable.contentWidth
+            onPositionChanged: function(mouse) {
+                var contentMouseX = mouse.x + clientFlickable.contentX
+                if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipText = ""; return }
+                var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
+                var buckets = fullView.clientBucketsFull
+                if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipText = ""; return }
+                var bucket = buckets[idx]
+                var entries = []
+                for (var id in bucket) { var c = bucket[id] || 0; if (c > 0) entries.push({ id: id, count: c }) }
+                entries.sort(function(a, b) { return b.count - a.count })
+                var pos = mapToItem(fullView, mouse.x, mouse.y)
+                graphTooltip.cursorX = pos.x
+                graphTooltip.cursorY = pos.y
+                if (entries.length === 0) { graphTooltip.graphTooltipText = "No Data"; return }
+                var maxShow = 5
+                var lines = []
+                for (var k = 0; k < Math.min(entries.length, maxShow); k++)
+                    lines.push(entries[k].id + ": " + entries[k].count)
+                if (entries.length > maxShow)
+                    lines.push("+ " + (entries.length - maxShow) + " more")
+                graphTooltip.graphTooltipText = lines.join("\n")
+            }
+            onExited: graphTooltip.graphTooltipText = ""
         }
     }
 
+    //
+    // --- Both graphs view (stacked: query on top, client on bottom) ---
+    //
+    // bothClientFlickable is non-interactive; its contentX is bound to
+    // bothQueryFlickable so both halves always scroll together.
+    //
+    Item {
+        id: bothView
+        anchors.fill: parent
+        visible: !fullView.hasError && fullView.showingBoth
+
+        // Shared horizontal scrollbar at the very bottom
+        ScrollBar {
+            id: bothHScrollBar
+            anchors.bottom: parent.bottom
+            anchors.left: parent.left
+            anchors.right: parent.right
+            orientation: Qt.Horizontal
+            policy: ScrollBar.AsNeeded
+        }
+
+        // Shared time axis sits above the scrollbar
+        TimeAxis {
+            id: bothTimeAxis
+            anchors.bottom: bothHScrollBar.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            xOffset: fullView.yAxisWidth - bothQueryFlickable.contentX
+            bucketCount: fullView.bucketCount
+            barWidth: fullView.barWidth
+            barGap: fullView.barGap
+        }
+
+        // Content area above time axis — split 50/50 between the two graphs
+        Item {
+            id: bothContent
+            anchors.top: parent.top
+            anchors.left: parent.left
+            anchors.right: parent.right
+            anchors.bottom: bothTimeAxis.top
+
+            // Top half: query graph
+            Item {
+                id: bothQuerySection
+                anchors.top: parent.top
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: Math.floor(parent.height / 2) - 1   // -1 for separator
+
+                Item {
+                    id: bothQueryTitleBar
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 20
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Total queries"
+                        font.pixelSize: 14
+                        font.bold: true
+                        color: Kirigami.Theme.textColor
+                    }
+                }
+
+                Flickable {
+                    id: bothQueryFlickable
+                    anchors.top: bothQueryTitleBar.bottom
+                    anchors.topMargin: 6
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    clip: true
+
+                    contentWidth: fullView.contentNaturalWidth
+                    contentHeight: bothQueryFlickable.height
+                    flickableDirection: Flickable.HorizontalFlick
+
+                    ScrollBar.horizontal: bothHScrollBar
+
+                    Item {
+                        width: bothQueryFlickable.contentWidth
+                        height: bothQueryFlickable.height
+
+                        QueryGraphFull {
+                            id: bothQueryGraph
+                            anchors.fill: parent
+                            yAxisWidth: fullView.yAxisWidth
+                            queryBuckets: fullView.queryBucketsFull
+                            barWidth: fullView.barWidth
+                            barGap: fullView.barGap
+                            scrollOffset: bothQueryFlickable.contentX
+                            viewportWidth: bothQueryFlickable.width
+                        }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: bothQueryFlickable
+                    acceptedButtons: Qt.LeftButton
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: fullView.openAdminConsole()
+
+                    onPositionChanged: function(mouse) {
+                        var contentMouseX = mouse.x + bothQueryFlickable.contentX
+                        if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipText = ""; return }
+                        var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
+                        var buckets = fullView.queryBucketsFull
+                        if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipText = ""; return }
+                        var b = buckets[idx]
+                        var forwarded = b.forwarded || 0
+                        var cached = b.cached    || 0
+                        var blocked = b.blocked   || 0
+                        var other = b.other     || 0
+                        var total = forwarded + cached + blocked + other
+                        var pos = mapToItem(fullView, mouse.x, mouse.y)
+                        graphTooltip.cursorX = pos.x
+                        graphTooltip.cursorY = pos.y
+                        if (total === 0) { graphTooltip.graphTooltipText = "No Data"; return }
+                        graphTooltip.graphTooltipText = "Forwarded: " + forwarded +
+                                                        "\nCached: " + cached +
+                                                        "\nBlocked: " + blocked +
+                                                        "\nOther: " + other +
+                                                        "\nTotal: " + total
+                    }
+                    onExited: graphTooltip.graphTooltipText = ""
+                }
+            }
+
+            // 2 px separator 
+            Rectangle {
+                id: bothSeparator
+                anchors.top: bothQuerySection.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                height: 2
+                color: Kirigami.Theme.separatorColor
+            }
+
+            // Bottom half: client graph
+            Item {
+                id: bothClientSection
+                anchors.top: bothSeparator.bottom
+                anchors.left: parent.left
+                anchors.right: parent.right
+                anchors.bottom: parent.bottom
+
+                Item {
+                    id: bothClientTitleBar
+                    anchors.top: parent.top
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    height: 20
+
+                    Text {
+                        anchors.verticalCenter: parent.verticalCenter
+                        text: "Queries by client"
+                        font.pixelSize: 14
+                        font.bold: true
+                        color: Kirigami.Theme.textColor
+                    }
+                }
+
+                Flickable {
+                    id: bothClientFlickable
+                    anchors.top: bothClientTitleBar.bottom
+                    anchors.topMargin: 6
+                    anchors.left: parent.left
+                    anchors.right: parent.right
+                    anchors.bottom: parent.bottom
+                    clip: true
+                    interactive: false   // always driven by bothQueryFlickable via Binding
+
+                    contentWidth: fullView.contentNaturalWidth
+                    contentHeight: bothClientFlickable.height
+                    flickableDirection: Flickable.HorizontalFlick
+
+                    Item {
+                        width: bothClientFlickable.contentWidth
+                        height: bothClientFlickable.height
+
+                        ClientGraphFull {
+                            id: bothClientGraph
+                            anchors.fill: parent
+                            yAxisWidth: fullView.yAxisWidth
+                            clientBuckets: fullView.clientBucketsFull
+                            barWidth: fullView.barWidth
+                            barGap: fullView.barGap
+                            scrollOffset: bothQueryFlickable.contentX
+                            viewportWidth: bothClientFlickable.width
+                        }
+                    }
+                }
+
+                MouseArea {
+                    anchors.fill: bothClientFlickable
+                    acceptedButtons: Qt.LeftButton
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: fullView.openAdminConsole()
+
+                    onPositionChanged: function(mouse) {
+                        var contentMouseX = mouse.x + bothQueryFlickable.contentX
+                        if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipText = ""; return }
+                        var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
+                        var buckets = fullView.clientBucketsFull
+                        if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipText = ""; return }
+                        var bucket = buckets[idx]
+                        var entries = []
+                        for (var id in bucket) { var c = bucket[id] || 0; if (c > 0) entries.push({ id: id, count: c }) }
+                        entries.sort(function(a, b) { return b.count - a.count })
+                        var pos = mapToItem(fullView, mouse.x, mouse.y)
+                        graphTooltip.cursorX = pos.x
+                        graphTooltip.cursorY = pos.y
+                        if (entries.length === 0) { graphTooltip.graphTooltipText = "No Data"; return }
+                        var maxShow = 5
+                        var lines = []
+                        for (var k = 0; k < Math.min(entries.length, maxShow); k++)
+                            lines.push(entries[k].id + ": " + entries[k].count)
+                        if (entries.length > maxShow)
+                            lines.push("+ " + (entries.length - maxShow) + " more")
+                        graphTooltip.graphTooltipText = lines.join("\n")
+                    }
+                    onExited: graphTooltip.graphTooltipText = ""
+                }
+            }
+        }
+
+        // Client flickable always mirrors query scroll position
+        Binding {
+            target: bothClientFlickable
+            property: "contentX"
+            value: bothQueryFlickable.contentX
+        }
+    }
+
+    //
+    // --- Blocking disabled overlay ---
+    // Covers the graph area (z:5, below blockingToggle at z:10) when Pi-hole
+    // blocking is off. Shows a countdown when a timed disable is in effect.
+    //
+    Rectangle {
+        id: blockingDisabledOverlay
+        anchors.fill: parent
+        z: 5
+        visible: !fullView.hasError && rootItem && !rootItem.piholeBlocking
+        color: Qt.rgba(0, 0, 0, 0.8)
+
+        property int countdownTick: 0
+
+        property int secondsRemaining: {
+            if (!rootItem || rootItem.blockingDisableSeconds <= 0) return -1
+            var _tick = countdownTick   // forces re-evaluation on each Timer tick
+            return Math.max(0, Math.round(
+                rootItem.blockingDisableSeconds -
+                (Date.now() / 1000 - rootItem.blockingDisabledAt)
+            ))
+        }
+
+        property string countdownText: {
+            if (secondsRemaining < 0) return ""
+            var m = Math.floor(secondsRemaining / 60)
+            var s = secondsRemaining % 60
+            return "Re-enabling in " +
+                   (m > 0 ? m + ":" + (s < 10 ? "0" : "") + s : s + "s")
+        }
+
+        Timer {
+            interval: 1000
+            repeat: true
+            running: blockingDisabledOverlay.visible &&
+                     rootItem && rootItem.blockingDisableSeconds > 0
+            onTriggered: blockingDisabledOverlay.countdownTick++
+        }
+
+        Column {
+            anchors.centerIn: parent
+            spacing: 6
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                text: "Blocking Disabled"
+                color: "white"
+                font.pixelSize: 14
+                font.bold: true
+            }
+
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                visible: blockingDisabledOverlay.countdownText !== ""
+                text: blockingDisabledOverlay.countdownText
+                color: "#F44336"
+                font.pixelSize: 12
+            }
+        }
+    }
 
     //
     // --- Pi-hole blocking toggle button ---
-    // Button in the top-right corner.
-    // Green = blocking active; red = temporarily disabled.
-    // Click disables for 60s, or re-enables immediately if already disabled.
     //
     Rectangle {
         id: blockingToggle
@@ -376,17 +656,17 @@ PlasmaExtras.Representation {
         Text {
             id: blockingLabel
             anchors.centerIn: parent
-            text:           rootItem && rootItem.piholeBlocking ? "Enable Blocking" : "Disable Blocking"
-            color:          "white"
+            text: rootItem && rootItem.piholeBlocking ? "Blocking Enabled" : "Blocking Disabled"
+            color: "white"
             font.pixelSize: 10
-            font.bold:      true
+            font.bold: true
         }
 
         MouseArea {
             anchors.fill: parent
             hoverEnabled: true
-            cursorShape:  Qt.PointingHandCursor
-            onClicked:    if (rootItem) rootItem.toggleBlocking()
+            cursorShape: Qt.PointingHandCursor
+            onClicked: if (rootItem) rootItem.toggleBlocking()
         }
     }
 
@@ -410,5 +690,47 @@ PlasmaExtras.Representation {
         icon.name: "network-disconnect"
         text: i18n("Unable to connect")
         explanation: rootItem ? rootItem.lastErrorDetail : ""
+    }
+
+    //
+    // --- Graph hover tooltip ---
+    // Custom overlay positioned in popup coordinate space to avoid Qt ToolTip
+    // clipping bugs within Plasma popup windows.
+    //
+    Rectangle {
+        id: graphTooltip
+        z: 200
+        visible: graphTooltipText !== ""
+
+        property string graphTooltipText: ""
+        property real cursorX: 0
+        property real cursorY: 0
+
+        width:tooltipLabel.implicitWidth  + 16
+        height: tooltipLabel.implicitHeight + 12
+
+        // Appear above the cursor; fall back to below if too close to the top
+        x: Math.min(Math.max(2, cursorX + 14), parent.width  - width  - 2)
+        y: {
+            var above = cursorY - height - 8
+            return above >= 24
+                ? above
+                : Math.min(cursorY + 16, parent.height - height - 2)
+        }
+
+        color:Qt.rgba(0.08, 0.08, 0.08, 0.88)
+        border.color: Qt.rgba(1, 1, 1, 0.18)
+        border.width: 1
+        radius:4
+
+        Text {
+            id: tooltipLabel
+            x: 8
+            y: 6
+            text:graphTooltip.graphTooltipText
+            color:"white"
+            font.pixelSize: 11
+            lineHeight:1.3
+        }
     }
 }

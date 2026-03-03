@@ -87,20 +87,6 @@ function login(apiBase, password, callback) {
     });
 }
 
-function listSessions(apiBase, sid, csrf, callback) {
-    httpGet(apiBase + "/auth/sessions", sid, csrf, xhr => {
-        let parsed = null;
-
-        try { parsed = JSON.parse(xhr.responseText); } catch (_) { }
-
-        callback({
-            ok: xhr.status === 200 && parsed && parsed.sessions,
-            status: xhr.status,
-            sessions: parsed ? parsed.sessions : []
-        });
-    });
-}
-
 function deleteSession(apiBase, sid, csrf, callback) {
     httpDelete(apiBase + "/auth", sid, csrf, xhr => {
         callback(xhr.status === 204);
@@ -144,7 +130,7 @@ function getDnsBlocking(apiBase, sid, csrf, callback) {
     httpGet(apiBase + "/dns/blocking", sid, csrf, xhr => {
         try {
             const parsed = JSON.parse(xhr.responseText)
-            callback({ ok: xhr.status === 200, blocking: parsed.blocking === true })
+            callback({ ok: xhr.status === 200, blocking: parsed.blocking === "enabled" })
         } catch (_) { callback({ ok: false }) }
     })
 }
@@ -158,29 +144,8 @@ function dnsBlockControl(apiBase, sid, csrf, callback, body) {
 //
 // --- Stats & History ---
 //
-function getSummary(apiBase, sid, csrf, callback) {
-    httpGet(apiBase + "/stats/summary", sid, csrf, xhr => {
-        try { callback(JSON.parse(xhr.responseText)); }
-        catch (_) { callback({ ERR: "Invalid JSON", raw: xhr.responseText }); }
-    });
-}
-
 function getHistory(apiBase, sid, csrf, callback) {
     httpGet(apiBase + "/history", sid, csrf, xhr => {
-        try { callback(JSON.parse(xhr.responseText)); }
-        catch (_) { callback({ ERR: "Invalid JSON", raw: xhr.responseText }); }
-    });
-}
-
-function getQueryTypes(apiBase, sid, csrf, callback) {
-    httpGet(apiBase + "/stats/query_types", sid, csrf, xhr => {
-        try { callback(JSON.parse(xhr.responseText)); }
-        catch (_) { callback({ ERR: "Invalid JSON", raw: xhr.responseText }); }
-    });
-}
-
-function getUpstreams(apiBase, sid, csrf, callback) {
-    httpGet(apiBase + "/stats/upstreams", sid, csrf, xhr => {
         try { callback(JSON.parse(xhr.responseText)); }
         catch (_) { callback({ ERR: "Invalid JSON", raw: xhr.responseText }); }
     });
@@ -215,13 +180,9 @@ function getClientHistory(apiBase, sid, csrf, callback) {
 
 var PiHoleClient = {
     login,
-    listSessions,
     deleteSession,
     testConnection,
-    getSummary,
     getHistory,
-    getQueryTypes,
-    getUpstreams,
     getClientHistory,
     getDnsBlocking,
     dnsBlockControl

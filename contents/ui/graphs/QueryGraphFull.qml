@@ -1,5 +1,4 @@
 import QtQuick 2.15
-import QtQuick.Controls 2.15
 
 Canvas {
     id: queryGraph
@@ -24,9 +23,17 @@ Canvas {
 
     property real dpr: Screen.devicePixelRatio
 
+    // Scroll position and viewport width from the parent Flickable.
+    // When set, maxVal is computed only from the currently visible bars
+    // so the Y axis rescales as the user scrolls.
+    property real scrollOffset:  0
+    property real viewportWidth: width
+
     onQueryBucketsChanged: requestPaint()
-    onWidthChanged:        requestPaint()
-    onHeightChanged:       requestPaint()
+    onWidthChanged: requestPaint()
+    onHeightChanged: requestPaint()
+    onScrollOffsetChanged: requestPaint()
+    onViewportWidthChanged: requestPaint()
 
     //
     // --- Paint Routine ---
@@ -43,10 +50,22 @@ Canvas {
         ctx.clearRect(0, 0, width, height)
 
         //
-        // Compute raw max across all buckets.
+        // Compute raw max across the currently visible bars only, so the
+        // Y axis rescales as the user scrolls.
         //
+        var step = barWidth + barGap
+        var firstVisible = Math.floor(Math.max(0, scrollOffset - yAxisWidth) / step)
+        var lastVisible = Math.min(
+            queryBuckets.length - 1,
+            Math.floor((scrollOffset + viewportWidth - yAxisWidth) / step)
+        )
+        if (firstVisible > lastVisible) {
+            firstVisible = 0
+            lastVisible = queryBuckets.length - 1
+        }
+
         var maxVal = 1
-        for (var j = 0; j < queryBuckets.length; j++) {
+        for (var j = firstVisible; j <= lastVisible; j++) {
             var bj = queryBuckets[j]
             var tj = (bj.forwarded || 0) + (bj.cached || 0) +
                      (bj.blocked  || 0) + (bj.other  || 0)
@@ -54,15 +73,11 @@ Canvas {
         }
 
         //
-        // Round maxVal up to a "nice" axis ceiling so grid lines land on
-        // round numbers (e.g. 0 / 400 / 800 / 1,200 / 1,600).
+        // Round maxVal up to the nearest 100 for the axis ceiling.
         //
         var gridTicks = 4
-        var rawStep   = maxVal / gridTicks
-        var mag       = Math.pow(10,
-                            Math.floor(Math.log(Math.max(rawStep, 1)) / Math.LN10))
-        var niceStep  = Math.ceil(rawStep / mag) * mag
-        var axisMax   = niceStep * gridTicks
+        var axisMax = Math.max(100, Math.ceil(maxVal / 100) * 100)
+        var niceStep = axisMax / gridTicks
 
         if (axisMax <= 0)
             return
@@ -151,53 +166,4 @@ Canvas {
         }
     }
 
-    //
-    // --- Hover Tooltip ---
-    //
-    MouseArea {
-        anchors.fill: parent
-        hoverEnabled: true
-        acceptedButtons: Qt.NoButton
-
-        property string currentTooltip: ""
-
-        ToolTip.visible: containsMouse && currentTooltip !== ""
-        ToolTip.delay:   300
-        ToolTip.text:    currentTooltip
-
-        onPositionChanged: function(mouse) {
-            if (mouse.x < yAxisWidth) {
-                currentTooltip = ""
-                return
-            }
-
-            var step = barWidth + barGap
-            var idx  = Math.floor((mouse.x - yAxisWidth) / step)
-
-            if (!queryBuckets || idx < 0 || idx >= queryBuckets.length) {
-                currentTooltip = ""
-                return
-            }
-
-            var b         = queryBuckets[idx]
-            var forwarded = b.forwarded || 0
-            var cached    = b.cached    || 0
-            var blocked   = b.blocked   || 0
-            var other     = b.other     || 0
-            var total     = forwarded + cached + blocked + other
-
-            if (total === 0) {
-                currentTooltip = "No Data"
-                return
-            }
-
-            currentTooltip = "Forwarded: " + forwarded +
-                             "\nCached: "   + cached    +
-                             "\nBlocked: "  + blocked   +
-                             "\nOther: "    + other     +
-                             "\nTotal: "    + total
-        }
-
-        onExited: currentTooltip = ""
-    }
 }

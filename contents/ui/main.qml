@@ -10,19 +10,32 @@ import "engine" as Engine
 PlasmoidItem {
     id: root
 
-    // Size the panel slot to exactly fit the two compact graphs.
-    // Hardcoded to avoid a race where compact.implicitWidth resolves to 0
-    // if Plasma creates the compact representation lazily after this binding
-    // is first evaluated.
-    // Horizontal: 2 × (6 × 5) + 2 = 62 px wide, panel height tall
-    // Vertical:   panel width wide, 2 × (6 × 5) + 2 = 62 px tall
+    // Size the panel slot to exactly fit the visible compact graphs.
+    // Computed here rather than read from compact.implicitWidth to avoid a
+    // race where the compact representation is created lazily after these
+    // bindings are first evaluated.
+    //
+    // One graph slot = compactBars × (barWidth + barGap) = 6 × 5 = 30 px.
+    // Two slots add a 2 px spacing between them: 2 × 30 + 2 = 62 px.
+    // One slot: 30 px.
     readonly property bool isVerticalPanel:
         plasmoid.formFactor === PlasmaCore.Types.Vertical
 
-    implicitWidth: isVerticalPanel ? 0  : 62
-    Layout.preferredWidth: isVerticalPanel ? -1 : 62
-    Layout.minimumWidth: isVerticalPanel ? 0  : 62
-    Layout.preferredHeight: isVerticalPanel ? 62 : -1
+    readonly property int compactGraphCount:
+        (plasmoid.configuration.showQueryGraph ? 1 : 0) +
+        (plasmoid.configuration.showClientGraph ? 1 : 0)
+
+    // Graph mode: 30 px per slot + 2 px spacing only when both slots are present
+    // Icon mode: Kirigami.Units.iconSizes.smallMedium (DPI-aware icon size)
+    readonly property int compactTotalPx:
+        plasmoid.configuration.compactShowIcon
+            ? Kirigami.Units.iconSizes.smallMedium
+            : compactGraphCount * 30 + (compactGraphCount > 1 ? 2 : 0)
+
+    implicitWidth: isVerticalPanel ? 0 : compactTotalPx
+    Layout.preferredWidth: isVerticalPanel ? -1 : compactTotalPx
+    Layout.minimumWidth: isVerticalPanel ? 0 : compactTotalPx
+    Layout.preferredHeight: isVerticalPanel ? compactTotalPx  : -1
 
     //
     // Latest data streams from DataModel
@@ -48,6 +61,10 @@ PlasmoidItem {
 
     // Mirrors Pi-hole's blocking state; synced at login and on each toggle.
     property bool piholeBlocking: true
+    // Seconds-since-epoch when a timed disable succeeded (0 = not tracked / re-enabled)
+    property real blockingDisabledAt: 0
+    // Configured disable duration in seconds (0 = indefinitely)
+    property int  blockingDisableSeconds: 0
 
     // Guards Connections handlers from firing during QML construction
     // before Component.onCompleted has run the startup logic.
@@ -121,13 +138,6 @@ PlasmoidItem {
         //
         // Update FullView
         //
-
-        /* Will need to sort out how to wire this in independently of the query buckets
-         * since I plan to add configuration options to turn graphs on and off independently.
-         * for now, just get the compact view up and running.
-         * I'm guessing that I'll somehow need multiple fullrepresentation views.  I'll cross
-         * that bridget when I come to it.
-         */
         if (fullRepresentationItem &&
             fullRepresentationItem.updateClientBucketsFull) {
 
@@ -166,6 +176,8 @@ PlasmoidItem {
     //
     function restartEngine() {
         if (plasmoid.configuration.configured !== true) return
+        root.lastError = ""
+        root.lastErrorDetail = ""
         Engine.Engine.restart(
             plasmoid.configuration.apiurl,
             plasmoid.configuration.password,
@@ -177,8 +189,8 @@ PlasmoidItem {
 
     Connections {
         target: plasmoid.configuration
-        function onApiurlChanged()    { if (root.startupComplete) root.restartEngine() }
-        function onPasswordChanged()  { if (root.startupComplete) root.restartEngine() }
+        function onApiurlChanged() { if (root.startupComplete) root.restartEngine() }
+        function onPasswordChanged() { if (root.startupComplete) root.restartEngine() }
         function onConfiguredChanged() { if (root.startupComplete) root.restartEngine() }
     }
 
@@ -187,11 +199,22 @@ PlasmoidItem {
         function onBlockingStatusReceived(blocking) { root.piholeBlocking = blocking }
     }
 
-    // If blocking: disable for 60 s. If disabled: re-enable immediately.
     function toggleBlocking() {
         const enable = !root.piholeBlocking
-        Engine.Engine.setDnsBlocking(enable, enable ? 0 : 60, ok => {
-            if (ok) root.piholeBlocking = enable
+        const timers = [0, 10, 30, 60, 300]
+        const idx = plasmoid.configuration.disableTimerIndex
+        const timer  = (idx >= 0 && idx < timers.length) ? timers[idx] : 0
+        Engine.Engine.setDnsBlocking(enable, enable ? 0 : timer, ok => {
+            if (ok) {
+                root.piholeBlocking = enable
+                if (enable) {
+                    root.blockingDisabledAt = 0
+                    root.blockingDisableSeconds = 0
+                } else {
+                    root.blockingDisabledAt = Date.now() / 1000
+                    root.blockingDisableSeconds = timer
+                }
+            }
         })
     }
 

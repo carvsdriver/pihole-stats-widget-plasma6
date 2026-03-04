@@ -5,6 +5,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.extras as PlasmaExtras
 
 import "graphs"
+import "../code/ClientColors.js" as ClientColors
 
 PlasmaExtras.Representation {
     id: fullView
@@ -205,10 +206,10 @@ PlasmaExtras.Representation {
 
             onPositionChanged: function(mouse) {
                 var contentMouseX = mouse.x + queryFlickable.contentX
-                if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipText = ""; return }
+                if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
                 var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
                 var buckets = fullView.queryBucketsFull
-                if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipText = ""; return }
+                if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipItems = []; return }
                 var b = buckets[idx]
                 var forwarded = b.forwarded || 0
                 var cached    = b.cached    || 0
@@ -218,14 +219,16 @@ PlasmaExtras.Representation {
                 var pos = mapToItem(fullView, mouse.x, mouse.y)
                 graphTooltip.cursorX = pos.x
                 graphTooltip.cursorY = pos.y
-                if (total === 0) { graphTooltip.graphTooltipText = "No Data"; return }
-                graphTooltip.graphTooltipText = "Forwarded: " + forwarded +
-                                                "\nCached: "   + cached    +
-                                                "\nBlocked: "  + blocked   +
-                                                "\nOther: "    + other     +
-                                                "\nTotal: "    + total
+                if (total === 0) { graphTooltip.graphTooltipItems = [{ text: "No Data", color: "" }]; return }
+                graphTooltip.graphTooltipItems = [
+                    { text: "Forwarded: " + forwarded, color: "#4CAF50" },
+                    { text: "Cached: " + cached, color: "#2196F3" },
+                    { text: "Blocked: " + blocked, color: "#F44336" },
+                    { text: "Other: " + other, color: "#9E9E9E" },
+                    { text: "Total: " + total, color: "" }
+                ]
             }
-            onExited: graphTooltip.graphTooltipText = ""
+            onExited: graphTooltip.graphTooltipItems = []
         }
     }
 
@@ -314,10 +317,10 @@ PlasmaExtras.Representation {
 
             onPositionChanged: function(mouse) {
                 var contentMouseX = mouse.x + clientFlickable.contentX
-                if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipText = ""; return }
+                if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
                 var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
                 var buckets = fullView.clientBucketsFull
-                if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipText = ""; return }
+                if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipItems = []; return }
                 var bucket = buckets[idx]
                 var entries = []
                 for (var id in bucket) { var c = bucket[id] || 0; if (c > 0) entries.push({ id: id, count: c }) }
@@ -325,16 +328,25 @@ PlasmaExtras.Representation {
                 var pos = mapToItem(fullView, mouse.x, mouse.y)
                 graphTooltip.cursorX = pos.x
                 graphTooltip.cursorY = pos.y
-                if (entries.length === 0) { graphTooltip.graphTooltipText = "No Data"; return }
+                if (entries.length === 0) { graphTooltip.graphTooltipItems = [{ text: "No Data", color: "" }]; return }
+                var totals = {}
+                for (var bi = 0; bi < buckets.length; bi++) {
+                    var bkt = buckets[bi]
+                    for (var cid in bkt) totals[cid] = (totals[cid] || 0) + (bkt[cid] || 0)
+                }
+                var sortedIds = Object.keys(totals).sort(function(a, b) { return totals[b] - totals[a] })
                 var maxShow = 5
-                var lines = []
-                for (var k = 0; k < Math.min(entries.length, maxShow); k++)
-                    lines.push(entries[k].id + ": " + entries[k].count)
+                var items = []
+                for (var k = 0; k < Math.min(entries.length, maxShow); k++) {
+                    var clientIdx = sortedIds.indexOf(entries[k].id)
+                    items.push({ text: entries[k].id + ": " + entries[k].count,
+                                 color: ClientColors.colorForClient(entries[k].id, clientIdx) })
+                }
                 if (entries.length > maxShow)
-                    lines.push("+ " + (entries.length - maxShow) + " more")
-                graphTooltip.graphTooltipText = lines.join("\n")
+                    items.push({ text: "+ " + (entries.length - maxShow) + " more", color: "" })
+                graphTooltip.graphTooltipItems = items
             }
-            onExited: graphTooltip.graphTooltipText = ""
+            onExited: graphTooltip.graphTooltipItems = []
         }
     }
 
@@ -444,10 +456,10 @@ PlasmaExtras.Representation {
 
                     onPositionChanged: function(mouse) {
                         var contentMouseX = mouse.x + bothQueryFlickable.contentX
-                        if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipText = ""; return }
+                        if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
                         var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
                         var buckets = fullView.queryBucketsFull
-                        if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipText = ""; return }
+                        if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipItems = []; return }
                         var b = buckets[idx]
                         var forwarded = b.forwarded || 0
                         var cached = b.cached    || 0
@@ -457,14 +469,16 @@ PlasmaExtras.Representation {
                         var pos = mapToItem(fullView, mouse.x, mouse.y)
                         graphTooltip.cursorX = pos.x
                         graphTooltip.cursorY = pos.y
-                        if (total === 0) { graphTooltip.graphTooltipText = "No Data"; return }
-                        graphTooltip.graphTooltipText = "Forwarded: " + forwarded +
-                                                        "\nCached: " + cached +
-                                                        "\nBlocked: " + blocked +
-                                                        "\nOther: " + other +
-                                                        "\nTotal: " + total
+                        if (total === 0) { graphTooltip.graphTooltipItems = [{ text: "No Data", color: "" }]; return }
+                        graphTooltip.graphTooltipItems = [
+                            { text: "Forwarded: " + forwarded, color: "#4CAF50" },
+                            { text: "Cached: " + cached, color: "#2196F3" },
+                            { text: "Blocked: " + blocked, color: "#F44336" },
+                            { text: "Other: " + other, color: "#9E9E9E" },
+                            { text: "Total: " + total, color: "" }
+                        ]
                     }
-                    onExited: graphTooltip.graphTooltipText = ""
+                    onExited: graphTooltip.graphTooltipItems = []
                 }
             }
 
@@ -542,10 +556,10 @@ PlasmaExtras.Representation {
 
                     onPositionChanged: function(mouse) {
                         var contentMouseX = mouse.x + bothQueryFlickable.contentX
-                        if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipText = ""; return }
+                        if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
                         var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
                         var buckets = fullView.clientBucketsFull
-                        if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipText = ""; return }
+                        if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipItems = []; return }
                         var bucket = buckets[idx]
                         var entries = []
                         for (var id in bucket) { var c = bucket[id] || 0; if (c > 0) entries.push({ id: id, count: c }) }
@@ -553,16 +567,25 @@ PlasmaExtras.Representation {
                         var pos = mapToItem(fullView, mouse.x, mouse.y)
                         graphTooltip.cursorX = pos.x
                         graphTooltip.cursorY = pos.y
-                        if (entries.length === 0) { graphTooltip.graphTooltipText = "No Data"; return }
+                        if (entries.length === 0) { graphTooltip.graphTooltipItems = [{ text: "No Data", color: "" }]; return }
+                        var totals = {}
+                        for (var bi = 0; bi < buckets.length; bi++) {
+                            var bkt = buckets[bi]
+                            for (var cid in bkt) totals[cid] = (totals[cid] || 0) + (bkt[cid] || 0)
+                        }
+                        var sortedIds = Object.keys(totals).sort(function(a, b) { return totals[b] - totals[a] })
                         var maxShow = 5
-                        var lines = []
-                        for (var k = 0; k < Math.min(entries.length, maxShow); k++)
-                            lines.push(entries[k].id + ": " + entries[k].count)
+                        var items = []
+                        for (var k = 0; k < Math.min(entries.length, maxShow); k++) {
+                            var clientIdx = sortedIds.indexOf(entries[k].id)
+                            items.push({ text: entries[k].id + ": " + entries[k].count,
+                                         color: ClientColors.colorForClient(entries[k].id, clientIdx) })
+                        }
                         if (entries.length > maxShow)
-                            lines.push("+ " + (entries.length - maxShow) + " more")
-                        graphTooltip.graphTooltipText = lines.join("\n")
+                            items.push({ text: "+ " + (entries.length - maxShow) + " more", color: "" })
+                        graphTooltip.graphTooltipItems = items
                     }
-                    onExited: graphTooltip.graphTooltipText = ""
+                    onExited: graphTooltip.graphTooltipItems = []
                 }
             }
         }
@@ -697,20 +720,23 @@ PlasmaExtras.Representation {
     // Custom overlay positioned in popup coordinate space to avoid Qt ToolTip
     // clipping bugs within Plasma popup windows.
     //
+    // graphTooltipItems: array of { text: string, color: string }
+    // An empty color string suppresses the swatch for that row (e.g. "Total").
+    //
     Rectangle {
         id: graphTooltip
         z: 200
-        visible: graphTooltipText !== ""
+        visible: graphTooltipItems.length > 0
 
-        property string graphTooltipText: ""
+        property var graphTooltipItems: []
         property real cursorX: 0
         property real cursorY: 0
 
-        width:tooltipLabel.implicitWidth  + 16
-        height: tooltipLabel.implicitHeight + 12
+        width: tooltipColumn.implicitWidth + 16
+        height: tooltipColumn.implicitHeight + 12
 
         // Appear above the cursor; fall back to below if too close to the top
-        x: Math.min(Math.max(2, cursorX + 14), parent.width  - width  - 2)
+        x: Math.min(Math.max(2, cursorX + 14), parent.width - width - 2)
         y: {
             var above = cursorY - height - 8
             return above >= 24
@@ -718,19 +744,34 @@ PlasmaExtras.Representation {
                 : Math.min(cursorY + 16, parent.height - height - 2)
         }
 
-        color:Qt.rgba(0.08, 0.08, 0.08, 0.88)
+        color: Qt.rgba(0.08, 0.08, 0.08, 0.88)
         border.color: Qt.rgba(1, 1, 1, 0.18)
         border.width: 1
-        radius:4
+        radius: 4
 
-        Text {
-            id: tooltipLabel
+        Column {
+            id: tooltipColumn
             x: 8
             y: 6
-            text:graphTooltip.graphTooltipText
-            color:"white"
-            font.pixelSize: 11
-            lineHeight:1.3
+            spacing: 3
+
+            Repeater {
+                model: graphTooltip.graphTooltipItems
+                Row {
+                    spacing: 5
+                    Rectangle {
+                        width: 4
+                        height: 4
+                        anchors.verticalCenter: parent.verticalCenter
+                        color: modelData.color !== "" ? modelData.color : "transparent"
+                    }
+                    Text {
+                        text: modelData.text
+                        color: "white"
+                        font.pixelSize: 11
+                    }
+                }
+            }
         }
     }
 }

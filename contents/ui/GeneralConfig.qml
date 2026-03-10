@@ -19,6 +19,7 @@ Kirigami.FormLayout {
     property alias cfg_showFullView: fullViewCheck.checked
     property alias cfg_compactShowIcon: showIconCheck.checked
     property alias cfg_disableTimerIndex: disableTimerCombo.currentIndex
+    property alias cfg_fullviewMode: fullviewModeCombo.currentIndex
 
     // Write configured = true directly when the user opens this page.
     // Using a direct assignment instead of the cfg_ mechanism avoids a failure
@@ -109,6 +110,17 @@ Kirigami.FormLayout {
         Kirigami.FormData.label: ""
         text: i18n("Client graph")
         enabled: !showIconCheck.checked && queryGraphCheck.checked
+    }
+
+    Kirigami.Separator {
+        Kirigami.FormData.label: i18n("Full View")
+        Kirigami.FormData.isSection: true
+    }
+
+    QQC2.ComboBox {
+        id: fullviewModeCombo
+        Kirigami.FormData.label: i18n("Full view mode:")
+        model: [i18n("Graphs"), i18n("Stats Dashboard")]
     }
 
     Kirigami.Separator {

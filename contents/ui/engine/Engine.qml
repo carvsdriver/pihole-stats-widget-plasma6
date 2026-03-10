@@ -10,6 +10,8 @@ Item {
     property var onUpdateCallback: null
 
     signal blockingStatusReceived(bool blocking)
+    signal statsReceived(var summary, var systemInfo, var topBlocked)
+    signal systemInfoReceived(var systemInfo)
 
     Timer {
         id: minuteSyncTimer
@@ -17,6 +19,7 @@ Item {
         onTriggered: {
             refreshTimer.start()
             Data.refreshIncremental(engine.onUpdateCallback)
+            engine.refreshStats()
         }
     }
 
@@ -26,7 +29,30 @@ Item {
         repeat: true
         onTriggered: {
             Data.refreshIncremental(engine.onUpdateCallback)
+            engine.refreshStats()
         }
+    }
+
+    function refreshStats() {
+        Data.getSummary(summaryResult => {
+            Data.getSystemInfo(sysResult => {
+                Data.getTopBlockedDomains(topResult => {
+                    engine.statsReceived(
+                        summaryResult.ok ? summaryResult.data : null,
+                        sysResult.ok ? sysResult.data : null,
+                        topResult.ok ? topResult.data : null
+                    )
+                })
+            })
+        })
+    }
+
+    // Lightweight refresh — only system info. Used by the 1-second live timer
+    // in the stats view so we don't re-fetch the full summary every second.
+    function refreshSystemInfo() {
+        Data.getSystemInfo(result => {
+            if (result.ok) engine.systemInfoReceived(result.data)
+        })
     }
 
     function getDnsBlocking(callback) {
@@ -69,6 +95,8 @@ Item {
             console.log("[engine] Session ready → loading initial buckets")
 
             Data.loadInitial(engine.onUpdateCallback)
+
+            engine.refreshStats()
 
             Data.getDnsBlocking(result => {
                 if (result.ok) engine.blockingStatusReceived(result.blocking)

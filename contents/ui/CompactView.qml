@@ -77,7 +77,10 @@ MouseArea {
             return
         }
 
-        if (compact.compactShowIcon) {
+        if (plasmoid.configuration.fullviewMode === 1) {
+            // Stats dashboard mode: always open the stats view
+            rootItem.activeGraph = "stats"
+        } else if (compact.compactShowIcon) {
             // Icon mode: always show both graphs in the popup
             rootItem.activeGraph = "both"
         } else if (compact.showBoth) {

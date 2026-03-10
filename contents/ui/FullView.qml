@@ -20,8 +20,8 @@ PlasmaExtras.Representation {
     Layout.maximumWidth: Kirigami.Units.gridUnit * 200 // ≈ 3600 px — allows horizontal resizing
 
     // --- Window Height ---
-    Layout.preferredHeight: fullView.showingBoth ? 320 : 160
-    Layout.minimumHeight: fullView.showingBoth ? 200 : 104
+    Layout.preferredHeight: fullView.showingBoth ? 320 : fullView.showingStats ? 210 : 160
+    Layout.minimumHeight: fullView.showingBoth ? 200 : fullView.showingStats ? 150 : 104
 
     collapseMarginsHint: true
 
@@ -42,6 +42,32 @@ PlasmaExtras.Representation {
     // Natural pixel width of the full graph content
     readonly property int contentNaturalWidth:
         yAxisWidth + bucketCount * (barWidth + barGap)
+
+    // System stats for the title bar status row
+    readonly property var sysInfo: rootItem ? rootItem.latestSystemInfo : null
+    readonly property var cpuLoad: sysInfo && sysInfo.system && sysInfo.system.cpu &&
+                                   sysInfo.system.cpu.load ? sysInfo.system.cpu.load.raw : null
+    readonly property real memPercent: sysInfo && sysInfo.system && sysInfo.system.memory &&
+                                       sysInfo.system.memory.ram ? (sysInfo.system.memory.ram["%used"] || 0) : 0
+    readonly property int recentQPerMin: rootItem ? rootItem.recentQueriesPerMin : 0
+    readonly property bool piholeBlocking: rootItem ? rootItem.piholeBlocking : true
+
+    function formatLoad(load) {
+        if (!load || load.length === 0) return "—"
+        var parts = []
+        for (var i = 0; i < Math.min(3, load.length); i++)
+            parts.push(parseFloat(load[i]).toFixed(2))
+        return parts.join(" / ")
+    }
+
+    // half-second system info refresh while a graph view is open.
+    // StatsView has its own timer so exclude it here.
+    Timer {
+        interval: 500
+        repeat: true
+        running: fullView.visible && !fullView.showingStats
+        onTriggered: if (fullView.rootItem) fullView.rootItem.refreshSystemInfo()
+    }
 
     function openAdminConsole() {
         let base = plasmoid.configuration.apiurl || ""
@@ -116,10 +142,11 @@ PlasmaExtras.Representation {
     }
 
     // Convenience: no error and a specific graph is active
-    readonly property bool hasError: rootItem ? rootItem.lastError !== "": false
-    readonly property bool showingQuery: rootItem ? rootItem.activeGraph === "query" : true
+    readonly property bool hasError: rootItem ? rootItem.lastError !== "" : false
+    readonly property bool showingQuery: rootItem ? rootItem.activeGraph === "query"  : true
     readonly property bool showingClient: rootItem ? rootItem.activeGraph === "client" : false
-    readonly property bool showingBoth: rootItem ? rootItem.activeGraph === "both" : false
+    readonly property bool showingBoth: rootItem ? rootItem.activeGraph === "both"   : false
+    readonly property bool showingStats: rootItem ? rootItem.activeGraph === "stats"  : false
 
     //
     // --- Query graph view ---
@@ -137,11 +164,38 @@ PlasmaExtras.Representation {
             height: 20
 
             Text {
+                id: queryTitleText
                 anchors.verticalCenter: parent.verticalCenter
                 text:           "Total queries"
                 font.pixelSize: 14
                 font.bold:      true
                 color:          Kirigami.Theme.textColor
+            }
+
+            Row {
+                anchors.left: queryTitleText.right
+                anchors.leftMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 12
+
+                Text {
+                    text: fullView.recentQPerMin + " q/min"
+                    color: Kirigami.Theme.textColor
+                    font.pixelSize: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    text: "Load: " + (fullView.cpuLoad && fullView.cpuLoad.length > 0 ? parseFloat(fullView.cpuLoad[0]).toFixed(2) : "—")
+                    color: Kirigami.Theme.textColor
+                    font.pixelSize: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    text: fullView.sysInfo !== null ? "Mem: " + fullView.memPercent.toFixed(1) + "%" : "Mem: —"
+                    color: Kirigami.Theme.textColor
+                    font.pixelSize: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
         }
 
@@ -248,11 +302,38 @@ PlasmaExtras.Representation {
             height: 20
 
             Text {
+                id: clientTitleText
                 anchors.verticalCenter: parent.verticalCenter
                 text:           "Queries by client"
                 font.pixelSize: 14
                 font.bold:      true
                 color:          Kirigami.Theme.textColor
+            }
+
+            Row {
+                anchors.left: clientTitleText.right
+                anchors.leftMargin: 16
+                anchors.verticalCenter: parent.verticalCenter
+                spacing: 12
+
+                Text {
+                    text: fullView.recentQPerMin + " q/min"
+                    color: Kirigami.Theme.textColor
+                    font.pixelSize: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    text: "Load: " + (fullView.cpuLoad && fullView.cpuLoad.length > 0 ? parseFloat(fullView.cpuLoad[0]).toFixed(2) : "—")
+                    color: Kirigami.Theme.textColor
+                    font.pixelSize: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                }
+                Text {
+                    text: fullView.sysInfo !== null ? "Mem: " + fullView.memPercent.toFixed(1) + "%" : "Mem: —"
+                    color: Kirigami.Theme.textColor
+                    font.pixelSize: 10
+                    anchors.verticalCenter: parent.verticalCenter
+                }
             }
         }
 
@@ -407,11 +488,38 @@ PlasmaExtras.Representation {
                     height: 20
 
                     Text {
+                        id: bothQueryTitleText
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Total queries"
                         font.pixelSize: 14
                         font.bold: true
                         color: Kirigami.Theme.textColor
+                    }
+
+                    Row {
+                        anchors.left: bothQueryTitleText.right
+                        anchors.leftMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 12
+
+                        Text {
+                            text: fullView.recentQPerMin + " q/min"
+                            color: Kirigami.Theme.textColor
+                            font.pixelSize: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "Load: " + (fullView.cpuLoad && fullView.cpuLoad.length > 0 ? parseFloat(fullView.cpuLoad[0]).toFixed(2) : "—")
+                            color: Kirigami.Theme.textColor
+                            font.pixelSize: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: fullView.sysInfo !== null ? "Mem: " + fullView.memPercent.toFixed(1) + "%" : "Mem: —"
+                            color: Kirigami.Theme.textColor
+                            font.pixelSize: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
                 }
 
@@ -508,11 +616,38 @@ PlasmaExtras.Representation {
                     height: 20
 
                     Text {
+                        id: bothClientTitleText
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Queries by client"
                         font.pixelSize: 14
                         font.bold: true
                         color: Kirigami.Theme.textColor
+                    }
+
+                    Row {
+                        anchors.left: bothClientTitleText.right
+                        anchors.leftMargin: 16
+                        anchors.verticalCenter: parent.verticalCenter
+                        spacing: 12
+
+                        Text {
+                            text: fullView.recentQPerMin + " q/min"
+                            color: Kirigami.Theme.textColor
+                            font.pixelSize: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: "Load: " + (fullView.cpuLoad && fullView.cpuLoad.length > 0 ? parseFloat(fullView.cpuLoad[0]).toFixed(2) : "—")
+                            color: Kirigami.Theme.textColor
+                            font.pixelSize: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
+                        Text {
+                            text: fullView.sysInfo !== null ? "Mem: " + fullView.memPercent.toFixed(1) + "%" : "Mem: —"
+                            color: Kirigami.Theme.textColor
+                            font.pixelSize: 10
+                            anchors.verticalCenter: parent.verticalCenter
+                        }
                     }
                 }
 
@@ -596,6 +731,15 @@ PlasmaExtras.Representation {
             property: "contentX"
             value: bothQueryFlickable.contentX
         }
+    }
+
+    //
+    // --- Stats dashboard view ---
+    //
+    StatsView {
+        anchors.fill: parent
+        visible: !fullView.hasError && fullView.showingStats
+        rootItem: fullView.rootItem
     }
 
     //

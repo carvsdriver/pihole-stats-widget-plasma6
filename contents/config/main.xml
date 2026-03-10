@@ -41,6 +41,10 @@
         <entry name="disableTimerIndex" type="Int">
             <default>3</default>
         </entry>
+        <!-- Full view mode: 0=graphs (default), 1=stats dashboard -->
+        <entry name="fullviewMode" type="Int">
+            <default>0</default>
+        </entry>
     </group>
 
     <group name="Session">

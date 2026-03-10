@@ -178,6 +178,30 @@ function getClientHistory(apiBase, sid, csrf, callback) {
     });
 }
 
+//
+// --- Summary Stats & System Info ---
+//
+function getSummary(apiBase, sid, csrf, callback) {
+    httpGet(apiBase + "/stats/summary", sid, csrf, xhr => {
+        try { callback({ ok: xhr.status === 200, data: JSON.parse(xhr.responseText) }) }
+        catch (_) { callback({ ok: false }) }
+    })
+}
+
+function getSystemInfo(apiBase, sid, csrf, callback) {
+    httpGet(apiBase + "/info/system", sid, csrf, xhr => {
+        try { callback({ ok: xhr.status === 200, data: JSON.parse(xhr.responseText) }) }
+        catch (_) { callback({ ok: false }) }
+    })
+}
+
+function getTopBlockedDomains(apiBase, sid, csrf, callback) {
+    httpGet(apiBase + "/stats/top_domains?blocked=true&count=3", sid, csrf, xhr => {
+        try { callback({ ok: xhr.status === 200, data: JSON.parse(xhr.responseText) }) }
+        catch (_) { callback({ ok: false }) }
+    })
+}
+
 var PiHoleClient = {
     login,
     deleteSession,
@@ -185,5 +209,8 @@ var PiHoleClient = {
     getHistory,
     getClientHistory,
     getDnsBlocking,
-    dnsBlockControl
+    dnsBlockControl,
+    getSummary,
+    getSystemInfo,
+    getTopBlockedDomains
 };

@@ -359,6 +359,21 @@ function setDnsBlocking(enabled, timer, callback) {
 // Engine.qml must call these through DataModel so they reach
 // the same SessionManager instance that startSession/loadHistory use.
 //
+function getSummary(callback) {
+    if (!Session.isSessionValid()) { callback({ ok: false }); return }
+    Api.PiHoleClient.getSummary(Session.getApiUrl(), Session.getSid(), Session.getCsrf(), callback)
+}
+
+function getSystemInfo(callback) {
+    if (!Session.isSessionValid()) { callback({ ok: false }); return }
+    Api.PiHoleClient.getSystemInfo(Session.getApiUrl(), Session.getSid(), Session.getCsrf(), callback)
+}
+
+function getTopBlockedDomains(callback) {
+    if (!Session.isSessionValid()) { callback({ ok: false }); return }
+    Api.PiHoleClient.getTopBlockedDomains(Session.getApiUrl(), Session.getSid(), Session.getCsrf(), callback)
+}
+
 function setPlasmoid(p) { Session.setPlasmoid(p) }
 function setRootItem(r) { Session.setRootItem(r) }
 function setCredentials(url, pass) { Session.setCredentials(url, pass) }

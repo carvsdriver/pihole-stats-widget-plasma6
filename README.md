@@ -1,21 +1,24 @@
-# KDE Plasma 6 Pi-hole Widget (Unofficial)
+# KDE Plasma 6 Pihole Widget (Unofficial)
 
-A KDE Plasma 6 panel widget that displays live Pi-hole DNS query statistics. Includes both total queries and clients statistics with an expandable fullview that shows previous 24h of history that mirrors the Pi-hole admin console. The widget allows for multiple views (1 graph, both, none) as well as API endpoint configuration.
+An Unofficial KDE Plasma 6 panel widget that displays live Pihole DNS query statistics. Includes both total queries and per-client statistics with an expandable full-view showing the previous 24 hours of history. Supports multiple view modes, a live stats dashboard, and full API configuration.
 
 ## Features
 
-- **Compact panel view** — two mini bar graphs sit side-by-side in your panel: one for total query history, one for per-client activity.  Clicking either graph opens the full popup.
-- **Full popup view** — a resizable scrollable graph with tooltips showing up to 24 hours of 10-minute query buckets, with a time axis, horizontal scrollbar and DNS Disable/Enable button.
+- **Compact panel view** — two mini bar graphs sit side-by-side in your panel: one for total query history, one for per-client activity. Clicking either graph opens the full popup. Can also be set to icon-only mode.
+- **Full popup — graph view** — scrollable graphs with up to 24 hours of 10-minute buckets, a time axis, horizontal scrollbar, hover tooltips, and a blocking toggle button. Can show the query graph, the client graph, or both stacked.
+- **Full popup — stats dashboard** — a 2×2 card grid showing: total queries with a forwarded/cached/blocked/other breakdown; queries blocked with the top blocked domains; percentage blocked; and total domains on blocklists. A live status bar shows queries-per-minute, CPU load, and memory usage, updated every 500 ms.
 - **Query graph** — stacked bars broken down by query type: forwarded (green), cached (blue), blocked (red), and other (grey).
 - **Client graph** — stacked bars with one colour per client, sorted by total query volume so the most active clients are always consistently coloured.
+- **Blocking control** — enable or disable Pihole blocking from the widget with a configurable auto-re-enable timer (10 s, 30 s, 1 min, 5 min, or indefinite).
+- **Click-through to admin console** — clicking the stats dashboard or configuring the widget with "open admin console" mode opens the Pihole web interface directly.
 - **Auto-reconnect** — if the session expires or the connection drops, the widget retries automatically.
 - **Persistent sessions** — session tokens are cached across Plasma restarts so the widget resumes without re-authenticating.
 
 ## Requirements
 
 - KDE Plasma 6
-- Pi-hole v6 (API v6 required)
-- A Pi-hole API password (set in the Pi-hole web interface under Settings → API)
+- Pihole v6 (API v6 required)
+- A Pihole API password (set in the Pihole web interface under Settings → API)
 
 ## Known Issues
 
@@ -51,9 +54,9 @@ kpackagetool6 --type Plasma/Applet --upgrade .
 
 ## Configuration
 
-1. Right-click the widget on the panel and choose **Configure Pi-hole Widget v2**.
-2. Enter your **Pi-hole API URL** (e.g. `http://pi.hole/api`).
-3. Enter your **Pi-hole password**.
+1. Right-click the widget on the panel and choose **Configure hole Widget**.
+2. Enter your **Pihole API URL** (e.g. `http://pi.hole/api`).
+3. Enter your **Pihole password**.
 4. Click **Apply** or **OK**.
 
 The widget will connect immediately and begin displaying data.

@@ -59,6 +59,19 @@ PlasmoidItem {
     // Bound directly to the persisted flag so it updates reactively.
     property bool widgetConfigured: plasmoid.configuration.configured === true
 
+    // Summary stats, system info, and top blocked; updated at login and every 60 s.
+    property var latestSummary: null
+    property var latestSystemInfo: null
+    property var latestTopBlockedDomains: null
+
+    // Queries-per-minute from the most recent full history bucket.
+    readonly property int recentQueriesPerMin: {
+        if (!latestQueryBucketsFull || latestQueryBucketsFull.length === 0) return 0
+        var last = latestQueryBucketsFull[latestQueryBucketsFull.length - 1]
+        return last ? (last.forwarded || 0) + (last.cached || 0) +
+                      (last.blocked || 0) + (last.other || 0) : 0
+    }
+
     // Mirrors Pi-hole's blocking state; synced at login and on each toggle.
     property bool piholeBlocking: true
     // Seconds-since-epoch when a timed disable succeeded (0 = not tracked / re-enabled)
@@ -197,7 +210,16 @@ PlasmoidItem {
     Connections {
         target: Engine.Engine
         function onBlockingStatusReceived(blocking) { root.piholeBlocking = blocking }
+        function onStatsReceived(summary, systemInfo, topBlocked) {
+            if (summary !== null) root.latestSummary = summary
+            if (systemInfo !== null) root.latestSystemInfo = systemInfo
+            if (topBlocked !== null) root.latestTopBlockedDomains = topBlocked
+        }
+        function onSystemInfoReceived(systemInfo) { root.latestSystemInfo = systemInfo }
     }
+
+    // Called by the 1-second live timer in StatsView when the popup is open.
+    function refreshSystemInfo() { Engine.Engine.refreshSystemInfo() }
 
     // Fires slightly after the timed disable expires to re-sync blocking state.
     // Only started when blocking is disabled with a non-zero timer.

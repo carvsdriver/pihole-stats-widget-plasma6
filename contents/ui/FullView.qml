@@ -185,7 +185,7 @@ PlasmaExtras.Representation {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
-                    text: "Load: " + (fullView.cpuLoad && fullView.cpuLoad.length > 0 ? parseFloat(fullView.cpuLoad[0]).toFixed(2) : "—")
+                    text: "Load: " + fullView.formatLoad(fullView.cpuLoad)
                     color: Kirigami.Theme.textColor
                     font.pixelSize: 10
                     anchors.verticalCenter: parent.verticalCenter
@@ -323,7 +323,7 @@ PlasmaExtras.Representation {
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
-                    text: "Load: " + (fullView.cpuLoad && fullView.cpuLoad.length > 0 ? parseFloat(fullView.cpuLoad[0]).toFixed(2) : "—")
+                    text: "Load: " + fullView.formatLoad(fullView.cpuLoad)
                     color: Kirigami.Theme.textColor
                     font.pixelSize: 10
                     anchors.verticalCenter: parent.verticalCenter
@@ -509,7 +509,7 @@ PlasmaExtras.Representation {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
-                            text: "Load: " + (fullView.cpuLoad && fullView.cpuLoad.length > 0 ? parseFloat(fullView.cpuLoad[0]).toFixed(2) : "—")
+                            text: "Load: " + fullView.formatLoad(fullView.cpuLoad)
                             color: Kirigami.Theme.textColor
                             font.pixelSize: 10
                             anchors.verticalCenter: parent.verticalCenter
@@ -637,7 +637,7 @@ PlasmaExtras.Representation {
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
-                            text: "Load: " + (fullView.cpuLoad && fullView.cpuLoad.length > 0 ? parseFloat(fullView.cpuLoad[0]).toFixed(2) : "—")
+                            text: "Load: " + fullView.formatLoad(fullView.cpuLoad)
                             color: Kirigami.Theme.textColor
                             font.pixelSize: 10
                             anchors.verticalCenter: parent.verticalCenter

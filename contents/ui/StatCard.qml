@@ -20,6 +20,7 @@ Item {
                 text: title
                 color: "white"
                 font.pixelSize: 10
+                font.bold: true
                 opacity: 0.75
                 width: parent.width
                 elide: Text.ElideRight

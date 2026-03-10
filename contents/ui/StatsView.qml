@@ -196,6 +196,7 @@ Item {
                         Text {
                             text: "Total Queries"
                             color: "white"
+                            font.bold: true
                             font.pixelSize: 10
                             opacity: 0.75
                             width: parent.width
@@ -214,7 +215,8 @@ Item {
                         Text {
                             text: statsView.activeClients > 0 ? statsView.activeClients + " active clients" : ""
                             color: "white"
-                            font.pixelSize: 9
+                            font.bold: true
+                            font.pixelSize: 10
                             opacity: 0.75
                             visible: statsView.activeClients > 0
                             width: parent.width
@@ -310,6 +312,7 @@ Item {
                         Text {
                             text: "Queries Blocked"
                             color: "white"
+                            font.bold: true
                             font.pixelSize: 10
                             opacity: 0.75
                             width: parent.width
@@ -324,6 +327,15 @@ Item {
                             elide: Text.ElideRight
                             fontSizeMode: Text.HorizontalFit
                             minimumPixelSize: 12
+                        }
+                        Text {
+                            text: statsView.percentBlocked.toFixed(1) + "% blocked"
+                            color: "white"
+                            font.bold: true
+                            font.pixelSize: 10
+                            opacity: 0.75
+                            width: parent.width
+                            elide: Text.ElideRight
                         }
                     }
 

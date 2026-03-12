@@ -60,6 +60,46 @@ PlasmaExtras.Representation {
         return parts.join(" / ")
     }
 
+    function buildQueryTooltipItems(buckets, idx) {
+        if (!buckets || idx < 0 || idx >= buckets.length) return []
+        var b = buckets[idx]
+        var f = b.forwarded || 0, c = b.cached || 0, bl = b.blocked || 0, o = b.other || 0
+        var total = f + c + bl + o
+        if (total === 0) return [{ text: "No Data", color: "" }]
+        return [
+            { text: "Forwarded: " + f, color: "#4CAF50" },
+            { text: "Cached: " + c, color: "#2196F3" },
+            { text: "Blocked: " + bl, color: "#F44336" },
+            { text: "Other: " + o, color: "#9E9E9E" },
+            { text: "Total: " + total, color: "" }
+        ]
+    }
+
+    function buildClientTooltipItems(buckets, idx) {
+        if (!buckets || idx < 0 || idx >= buckets.length) return []
+        var bucket = buckets[idx]
+        var entries = []
+        for (var id in bucket) { var c = bucket[id] || 0; if (c > 0) entries.push({ id: id, count: c }) }
+        if (entries.length === 0) return [{ text: "No Data", color: "" }]
+        entries.sort(function(a, b) { return b.count - a.count })
+        var totals = {}
+        for (var bi = 0; bi < buckets.length; bi++) {
+            var bkt = buckets[bi]
+            for (var cid in bkt) totals[cid] = (totals[cid] || 0) + (bkt[cid] || 0)
+        }
+        var sortedIds = Object.keys(totals).sort(function(a, b) { return totals[b] - totals[a] })
+        var maxShow = 5
+        var items = []
+        for (var k = 0; k < Math.min(entries.length, maxShow); k++) {
+            var clientIdx = sortedIds.indexOf(entries[k].id)
+            items.push({ text: entries[k].id + ": " + entries[k].count,
+                         color: ClientColors.colorForClient(entries[k].id, clientIdx) })
+        }
+        if (entries.length > maxShow)
+            items.push({ text: "+ " + (entries.length - maxShow) + " more", color: "" })
+        return items
+    }
+
     // half-second system info refresh while a graph view is open.
     // StatsView has its own timer so exclude it here.
     Timer {
@@ -259,28 +299,13 @@ PlasmaExtras.Representation {
             onClicked: fullView.openAdminConsole()
 
             onPositionChanged: function(mouse) {
-                var contentMouseX = mouse.x + queryFlickable.contentX
-                if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
-                var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
-                var buckets = fullView.queryBucketsFull
-                if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipItems = []; return }
-                var b = buckets[idx]
-                var forwarded = b.forwarded || 0
-                var cached    = b.cached    || 0
-                var blocked   = b.blocked   || 0
-                var other     = b.other     || 0
-                var total     = forwarded + cached + blocked + other
+                var cx = mouse.x + queryFlickable.contentX
+                if (cx < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
+                var idx = Math.floor((cx - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
                 var pos = mapToItem(fullView, mouse.x, mouse.y)
                 graphTooltip.cursorX = pos.x
                 graphTooltip.cursorY = pos.y
-                if (total === 0) { graphTooltip.graphTooltipItems = [{ text: "No Data", color: "" }]; return }
-                graphTooltip.graphTooltipItems = [
-                    { text: "Forwarded: " + forwarded, color: "#4CAF50" },
-                    { text: "Cached: " + cached, color: "#2196F3" },
-                    { text: "Blocked: " + blocked, color: "#F44336" },
-                    { text: "Other: " + other, color: "#9E9E9E" },
-                    { text: "Total: " + total, color: "" }
-                ]
+                graphTooltip.graphTooltipItems = fullView.buildQueryTooltipItems(fullView.queryBucketsFull, idx)
             }
             onExited: graphTooltip.graphTooltipItems = []
         }
@@ -397,35 +422,13 @@ PlasmaExtras.Representation {
             onClicked: fullView.openAdminConsole()
 
             onPositionChanged: function(mouse) {
-                var contentMouseX = mouse.x + clientFlickable.contentX
-                if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
-                var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
-                var buckets = fullView.clientBucketsFull
-                if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipItems = []; return }
-                var bucket = buckets[idx]
-                var entries = []
-                for (var id in bucket) { var c = bucket[id] || 0; if (c > 0) entries.push({ id: id, count: c }) }
-                entries.sort(function(a, b) { return b.count - a.count })
+                var cx = mouse.x + clientFlickable.contentX
+                if (cx < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
+                var idx = Math.floor((cx - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
                 var pos = mapToItem(fullView, mouse.x, mouse.y)
                 graphTooltip.cursorX = pos.x
                 graphTooltip.cursorY = pos.y
-                if (entries.length === 0) { graphTooltip.graphTooltipItems = [{ text: "No Data", color: "" }]; return }
-                var totals = {}
-                for (var bi = 0; bi < buckets.length; bi++) {
-                    var bkt = buckets[bi]
-                    for (var cid in bkt) totals[cid] = (totals[cid] || 0) + (bkt[cid] || 0)
-                }
-                var sortedIds = Object.keys(totals).sort(function(a, b) { return totals[b] - totals[a] })
-                var maxShow = 5
-                var items = []
-                for (var k = 0; k < Math.min(entries.length, maxShow); k++) {
-                    var clientIdx = sortedIds.indexOf(entries[k].id)
-                    items.push({ text: entries[k].id + ": " + entries[k].count,
-                                 color: ClientColors.colorForClient(entries[k].id, clientIdx) })
-                }
-                if (entries.length > maxShow)
-                    items.push({ text: "+ " + (entries.length - maxShow) + " more", color: "" })
-                graphTooltip.graphTooltipItems = items
+                graphTooltip.graphTooltipItems = fullView.buildClientTooltipItems(fullView.clientBucketsFull, idx)
             }
             onExited: graphTooltip.graphTooltipItems = []
         }
@@ -563,28 +566,13 @@ PlasmaExtras.Representation {
                     onClicked: fullView.openAdminConsole()
 
                     onPositionChanged: function(mouse) {
-                        var contentMouseX = mouse.x + bothQueryFlickable.contentX
-                        if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
-                        var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
-                        var buckets = fullView.queryBucketsFull
-                        if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipItems = []; return }
-                        var b = buckets[idx]
-                        var forwarded = b.forwarded || 0
-                        var cached = b.cached    || 0
-                        var blocked = b.blocked   || 0
-                        var other = b.other     || 0
-                        var total = forwarded + cached + blocked + other
+                        var cx = mouse.x + bothQueryFlickable.contentX
+                        if (cx < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
+                        var idx = Math.floor((cx - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
                         var pos = mapToItem(fullView, mouse.x, mouse.y)
                         graphTooltip.cursorX = pos.x
                         graphTooltip.cursorY = pos.y
-                        if (total === 0) { graphTooltip.graphTooltipItems = [{ text: "No Data", color: "" }]; return }
-                        graphTooltip.graphTooltipItems = [
-                            { text: "Forwarded: " + forwarded, color: "#4CAF50" },
-                            { text: "Cached: " + cached, color: "#2196F3" },
-                            { text: "Blocked: " + blocked, color: "#F44336" },
-                            { text: "Other: " + other, color: "#9E9E9E" },
-                            { text: "Total: " + total, color: "" }
-                        ]
+                        graphTooltip.graphTooltipItems = fullView.buildQueryTooltipItems(fullView.queryBucketsFull, idx)
                     }
                     onExited: graphTooltip.graphTooltipItems = []
                 }
@@ -690,35 +678,13 @@ PlasmaExtras.Representation {
                     onClicked: fullView.openAdminConsole()
 
                     onPositionChanged: function(mouse) {
-                        var contentMouseX = mouse.x + bothQueryFlickable.contentX
-                        if (contentMouseX < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
-                        var idx = Math.floor((contentMouseX - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
-                        var buckets = fullView.clientBucketsFull
-                        if (!buckets || idx < 0 || idx >= buckets.length) { graphTooltip.graphTooltipItems = []; return }
-                        var bucket = buckets[idx]
-                        var entries = []
-                        for (var id in bucket) { var c = bucket[id] || 0; if (c > 0) entries.push({ id: id, count: c }) }
-                        entries.sort(function(a, b) { return b.count - a.count })
+                        var cx = mouse.x + bothQueryFlickable.contentX
+                        if (cx < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
+                        var idx = Math.floor((cx - fullView.yAxisWidth) / (fullView.barWidth + fullView.barGap))
                         var pos = mapToItem(fullView, mouse.x, mouse.y)
                         graphTooltip.cursorX = pos.x
                         graphTooltip.cursorY = pos.y
-                        if (entries.length === 0) { graphTooltip.graphTooltipItems = [{ text: "No Data", color: "" }]; return }
-                        var totals = {}
-                        for (var bi = 0; bi < buckets.length; bi++) {
-                            var bkt = buckets[bi]
-                            for (var cid in bkt) totals[cid] = (totals[cid] || 0) + (bkt[cid] || 0)
-                        }
-                        var sortedIds = Object.keys(totals).sort(function(a, b) { return totals[b] - totals[a] })
-                        var maxShow = 5
-                        var items = []
-                        for (var k = 0; k < Math.min(entries.length, maxShow); k++) {
-                            var clientIdx = sortedIds.indexOf(entries[k].id)
-                            items.push({ text: entries[k].id + ": " + entries[k].count,
-                                         color: ClientColors.colorForClient(entries[k].id, clientIdx) })
-                        }
-                        if (entries.length > maxShow)
-                            items.push({ text: "+ " + (entries.length - maxShow) + " more", color: "" })
-                        graphTooltip.graphTooltipItems = items
+                        graphTooltip.graphTooltipItems = fullView.buildClientTooltipItems(fullView.clientBucketsFull, idx)
                     }
                     onExited: graphTooltip.graphTooltipItems = []
                 }

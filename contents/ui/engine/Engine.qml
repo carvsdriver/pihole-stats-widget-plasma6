@@ -18,7 +18,7 @@ Item {
         repeat: false
         onTriggered: {
             refreshTimer.start()
-            Data.refreshIncremental(engine.onUpdateCallback)
+            if (engine.onUpdateCallback) Data.refreshIncremental(engine.onUpdateCallback)
             engine.refreshStats()
         }
     }
@@ -28,7 +28,7 @@ Item {
         interval: 60000
         repeat: true
         onTriggered: {
-            Data.refreshIncremental(engine.onUpdateCallback)
+            if (engine.onUpdateCallback) Data.refreshIncremental(engine.onUpdateCallback)
             engine.refreshStats()
         }
     }

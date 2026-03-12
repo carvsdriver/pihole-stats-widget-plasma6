@@ -101,15 +101,16 @@ Kirigami.FormLayout {
         id: queryGraphCheck
         Kirigami.FormData.label: i18n("Compact graphs:")
         text: i18n("Query graph")
-        // Disabled in icon mode (graphs aren't shown) or when it's the only one checked
-        enabled: !showIconCheck.checked && clientGraphCheck.checked
+        enabled: !showIconCheck.checked
+        onCheckedChanged: { if (!checked && !clientGraphCheck.checked) checked = true }
     }
 
     QQC2.CheckBox {
         id: clientGraphCheck
         Kirigami.FormData.label: ""
         text: i18n("Client graph")
-        enabled: !showIconCheck.checked && queryGraphCheck.checked
+        enabled: !showIconCheck.checked
+        onCheckedChanged: { if (!checked && !queryGraphCheck.checked) checked = true }
     }
 
     Kirigami.Separator {

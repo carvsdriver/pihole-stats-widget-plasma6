@@ -11,7 +11,7 @@
         "Name": "Pi-hole Widget (Unofficial)",
         "Icon": "pihole-widget-kde",
         "Description": "Unofficial Plasma 6 widget for Pi-hole statistics",
-        "Version": "1.1.1",
+        "Version": "1.1.1b",
         "License": "GPL-3.0-or-later",
         "Website": "https://bitbucket.org/carvsdriver/pihole-stats-widget-plasma6",
         "BugReportUrl": "https://bitbucket.org/carvsdriver/pihole-stats-widget-plasma6/issues",

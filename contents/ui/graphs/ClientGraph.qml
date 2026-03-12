@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import "../../code/ClientColors.js" as ClientColors
 
 Canvas {
     id: graph
@@ -25,36 +26,6 @@ Canvas {
     // be set to the full history so compact and full views share the same
     // palette assignment for each client.
     property var rankingBuckets: clientBuckets
-
-    //
-    // Palette + hash fallback so each client always maps to the same color.
-    // Clients are sorted by total query count so the most active clients
-    // always receive the most distinct palette entries.
-    //
-    readonly property var palette: [
-        "#F44336", "#E91E63", "#9C27B0", "#673AB7",
-        "#3F51B5", "#2196F3", "#03A9F4", "#00BCD4",
-        "#009688", "#4CAF50", "#8BC34A", "#CDDC39",
-        "#FFC107", "#FF9800", "#FF5722", "#795548"
-    ]
-
-    function hashColor(id) {
-        let hash = 0
-        for (let i = 0; i < id.length; i++)
-            hash = (hash * 31 + id.charCodeAt(i)) & 0xffffffff
-
-        const r = (hash >> 16) & 0xff
-        const g = (hash >> 8)  & 0xff
-        const b =  hash        & 0xff
-
-        return "rgb(" + r + "," + g + "," + b + ")"
-    }
-
-    function colorForClient(id, index) {
-        if (index < palette.length)
-            return palette[index]
-        return hashColor(id)
-    }
 
     //
     // --- Current-bar animation ---
@@ -188,7 +159,7 @@ Canvas {
 
                 var segH = (count / drawTotal) * totalH
 
-                ctx.fillStyle = colorForClient(clientId, k)
+                ctx.fillStyle = ClientColors.colorForClient(clientId, k)
                 ctx.fillRect(x, y - segH, bw, segH)
                 y -= segH
             }

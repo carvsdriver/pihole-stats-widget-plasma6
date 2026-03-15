@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import "../../code/ClientColors.js" as ClientColors
+import "../../code/GraphColors.js" as GraphColors
 
 Canvas {
     id: clientGraph
@@ -163,7 +163,7 @@ Canvas {
                 if (count === 0) continue
 
                 var segH = (count / bucketTotal) * totalH
-                ctx.fillStyle = ClientColors.colorForClient(clientId, k)
+                ctx.fillStyle = GraphColors.colorForClient(clientId, k)
                 ctx.fillRect(x, y - segH, barWidth, segH)
                 y -= segH
             }

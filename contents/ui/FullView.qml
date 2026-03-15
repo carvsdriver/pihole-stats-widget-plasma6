@@ -5,7 +5,7 @@ import org.kde.kirigami as Kirigami
 import org.kde.plasma.extras as PlasmaExtras
 
 import "graphs"
-import "../code/ClientColors.js" as ClientColors
+import "../code/GraphColors.js" as GraphColors
 
 PlasmaExtras.Representation {
     id: fullView
@@ -16,12 +16,12 @@ PlasmaExtras.Representation {
 
     // --- Window Width ---
     Layout.preferredWidth: Kirigami.Units.gridUnit * 30  // ≈ 540 px
-    Layout.minimumWidth: Kirigami.Units.gridUnit * 10
+    Layout.minimumWidth: Kirigami.Units.gridUnit * 30    // ≈ 540 px — stats view requires this
     Layout.maximumWidth: Kirigami.Units.gridUnit * 200 // ≈ 3600 px — allows horizontal resizing
 
     // --- Window Height ---
-    Layout.preferredHeight: fullView.showingBoth ? 320 : fullView.showingStats ? 210 : 160
-    Layout.minimumHeight: fullView.showingBoth ? 200 : fullView.showingStats ? 150 : 104
+    Layout.preferredHeight: fullView.showingBoth ? 320 : fullView.showingStats ? 380 : 160
+    Layout.minimumHeight: fullView.showingBoth ? 200 : fullView.showingStats ? 380 : 104
 
     collapseMarginsHint: true
 
@@ -93,7 +93,7 @@ PlasmaExtras.Representation {
         for (var k = 0; k < Math.min(entries.length, maxShow); k++) {
             var clientIdx = sortedIds.indexOf(entries[k].id)
             items.push({ text: entries[k].id + ": " + entries[k].count,
-                         color: ClientColors.colorForClient(entries[k].id, clientIdx) })
+                         color: GraphColors.colorForClient(entries[k].id, clientIdx) })
         }
         if (entries.length > maxShow)
             items.push({ text: "+ " + (entries.length - maxShow) + " more", color: "" })

@@ -202,6 +202,20 @@ function getTopBlockedDomains(apiBase, sid, csrf, callback) {
     })
 }
 
+function getQueryTypes(apiBase, sid, csrf, callback) {
+    httpGet(apiBase + "/stats/query_types", sid, csrf, xhr => {
+        try { callback({ ok: xhr.status === 200, data: JSON.parse(xhr.responseText) }) }
+        catch (_) { callback({ ok: false }) }
+    })
+}
+
+function getUpstreams(apiBase, sid, csrf, callback) {
+    httpGet(apiBase + "/stats/upstreams", sid, csrf, xhr => {
+        try { callback({ ok: xhr.status === 200, data: JSON.parse(xhr.responseText) }) }
+        catch (_) { callback({ ok: false }) }
+    })
+}
+
 var PiHoleClient = {
     login,
     deleteSession,
@@ -212,5 +226,7 @@ var PiHoleClient = {
     dnsBlockControl,
     getSummary,
     getSystemInfo,
-    getTopBlockedDomains
+    getTopBlockedDomains,
+    getQueryTypes,
+    getUpstreams
 };

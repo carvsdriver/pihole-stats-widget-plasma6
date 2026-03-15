@@ -63,6 +63,8 @@ PlasmoidItem {
     property var latestSummary: null
     property var latestSystemInfo: null
     property var latestTopBlockedDomains: null
+    property var latestQueryTypes: null
+    property var latestUpstreams: null
 
     // Queries-per-minute from the most recent full history bucket.
     readonly property int recentQueriesPerMin: {
@@ -210,10 +212,12 @@ PlasmoidItem {
     Connections {
         target: Engine.Engine
         function onBlockingStatusReceived(blocking) { root.piholeBlocking = blocking }
-        function onStatsReceived(summary, systemInfo, topBlocked) {
+        function onStatsReceived(summary, systemInfo, topBlocked, queryTypes, upstreams) {
             if (summary !== null) root.latestSummary = summary
             if (systemInfo !== null) root.latestSystemInfo = systemInfo
             if (topBlocked !== null) root.latestTopBlockedDomains = topBlocked
+            if (queryTypes !== null) root.latestQueryTypes = queryTypes
+            if (upstreams !== null) root.latestUpstreams = upstreams
         }
         function onSystemInfoReceived(systemInfo) { root.latestSystemInfo = systemInfo }
     }

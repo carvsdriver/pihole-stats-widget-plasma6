@@ -374,6 +374,16 @@ function getTopBlockedDomains(callback) {
     Api.PiHoleClient.getTopBlockedDomains(Session.getApiUrl(), Session.getSid(), Session.getCsrf(), callback)
 }
 
+function getQueryTypes(callback) {
+    if (!Session.isSessionValid()) { callback({ ok: false }); return }
+    Api.PiHoleClient.getQueryTypes(Session.getApiUrl(), Session.getSid(), Session.getCsrf(), callback)
+}
+
+function getUpstreams(callback) {
+    if (!Session.isSessionValid()) { callback({ ok: false }); return }
+    Api.PiHoleClient.getUpstreams(Session.getApiUrl(), Session.getSid(), Session.getCsrf(), callback)
+}
+
 function setPlasmoid(p) { Session.setPlasmoid(p) }
 function setRootItem(r) { Session.setRootItem(r) }
 function setCredentials(url, pass) { Session.setCredentials(url, pass) }

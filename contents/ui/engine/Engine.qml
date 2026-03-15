@@ -10,7 +10,7 @@ Item {
     property var onUpdateCallback: null
 
     signal blockingStatusReceived(bool blocking)
-    signal statsReceived(var summary, var systemInfo, var topBlocked)
+    signal statsReceived(var summary, var systemInfo, var topBlocked, var queryTypes, var upstreams)
     signal systemInfoReceived(var systemInfo)
 
     Timer {
@@ -37,11 +37,17 @@ Item {
         Data.getSummary(summaryResult => {
             Data.getSystemInfo(sysResult => {
                 Data.getTopBlockedDomains(topResult => {
-                    engine.statsReceived(
-                        summaryResult.ok ? summaryResult.data : null,
-                        sysResult.ok ? sysResult.data : null,
-                        topResult.ok ? topResult.data : null
-                    )
+                    Data.getQueryTypes(qtResult => {
+                        Data.getUpstreams(upResult => {
+                            engine.statsReceived(
+                                summaryResult.ok ? summaryResult.data : null,
+                                sysResult.ok ? sysResult.data : null,
+                                topResult.ok ? topResult.data : null,
+                                qtResult.ok ? qtResult.data : null,
+                                upResult.ok ? upResult.data : null
+                            )
+                        })
+                    })
                 })
             })
         })

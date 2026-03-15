@@ -1,5 +1,5 @@
 import QtQuick 2.15
-import "../../code/ClientColors.js" as ClientColors
+import "../../code/GraphColors.js" as GraphColors
 
 Canvas {
     id: graph
@@ -159,7 +159,7 @@ Canvas {
 
                 var segH = (count / drawTotal) * totalH
 
-                ctx.fillStyle = ClientColors.colorForClient(clientId, k)
+                ctx.fillStyle = GraphColors.colorForClient(clientId, k)
                 ctx.fillRect(x, y - segH, bw, segH)
                 y -= segH
             }

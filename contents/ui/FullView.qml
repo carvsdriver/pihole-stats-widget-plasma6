@@ -20,8 +20,8 @@ PlasmaExtras.Representation {
     Layout.maximumWidth: Kirigami.Units.gridUnit * 200 // ≈ 3600 px — allows horizontal resizing
 
     // --- Window Height ---
-    Layout.preferredHeight: fullView.showingBoth ? 320 : fullView.showingStats ? 380 : 160
-    Layout.minimumHeight: fullView.showingBoth ? 200 : fullView.showingStats ? 380 : 104
+    Layout.preferredHeight: fullView.showingBoth ? 320 : fullView.showingStats ? 320 : 160
+    Layout.minimumHeight: fullView.showingBoth ? 200 : fullView.showingStats ? 320 : 104
 
     collapseMarginsHint: true
 

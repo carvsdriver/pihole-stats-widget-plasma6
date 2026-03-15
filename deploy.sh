@@ -24,19 +24,25 @@ else
     echo "No system-wide install found."
 fi
 
-# 3. Clear Plasma caches
+# 3. Clear Plasma and QML caches (including compiled QML bytecode)
 echo "Clearing Plasma caches..."
 rm -rf ~/.cache/plasma* || true
 rm -rf ~/.cache/kioexec || true
+rm -rf ~/.cache/qmlcache/ || true
 
-# 4. Install fresh copy
+# 4. Remove widget-specific configuration/state
+echo "Clearing widget settings..."
+rm -f ~/.config/pihole-widget-kde* || true
+rm -rf ~/.local/share/kded5/pihole-widget-kde* || true
+
+# 5. Install fresh copy
 echo "Installing plasmoid..."
 kpackagetool6 --type Plasma/Applet --install .
 
-# 4a. Update icon cache so the bundled icon is found
+# 5a. Update icon cache so the bundled icon is found
 kbuildsycoca6 --noincremental 2>/dev/null || true
 
-# 5. Restart plasmashell
+# 6. Restart plasmashell
 echo "Restarting plasmashell..."
 kquitapp6 plasmashell || true
 plasmashell --replace &>/dev/null &

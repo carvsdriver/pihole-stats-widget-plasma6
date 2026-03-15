@@ -6,20 +6,25 @@ Item {
     property string value: "—"
     property string subtitle: ""
 
+    implicitHeight: cardContent.implicitHeight + 16
+
     Rectangle {
         anchors.fill: parent
         color: cardColor
         radius: 4
 
         Column {
-            anchors.fill: parent
+            id: cardContent
+            anchors.left: parent.left
+            anchors.right: parent.right
             anchors.margins: 8
+            anchors.verticalCenter: parent.verticalCenter
             spacing: 2
 
             Text {
                 text: title
                 color: "white"
-                font.pixelSize: 10
+                font.pixelSize: 12
                 font.bold: true
                 opacity: 0.75
                 width: parent.width
@@ -40,7 +45,7 @@ Item {
             Text {
                 text: subtitle
                 color: "white"
-                font.pixelSize: 9
+                font.pixelSize: 10
                 opacity: 0.75
                 visible: subtitle !== ""
                 width: parent.width

@@ -196,7 +196,7 @@ function getSystemInfo(apiBase, sid, csrf, callback) {
 }
 
 function getTopBlockedDomains(apiBase, sid, csrf, callback) {
-    httpGet(apiBase + "/stats/top_domains?blocked=true&count=3", sid, csrf, xhr => {
+    httpGet(apiBase + "/stats/top_domains?blocked=true&count=4", sid, csrf, xhr => {
         try { callback({ ok: xhr.status === 200, data: JSON.parse(xhr.responseText) }) }
         catch (_) { callback({ ok: false }) }
     })

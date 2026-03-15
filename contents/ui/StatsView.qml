@@ -73,7 +73,7 @@ Item {
     readonly property var topBlockedDomains: {
         var raw = rootItem ? rootItem.latestTopBlockedDomains : null
         if (!raw) return []
-        // /stats/top_domains?blocked=true&count=3 returns { "domains": [...], "blocked_queries": N, ... }
+        // /stats/top_domains?blocked=true&count=4 returns { "domains": [...], "blocked_queries": N, ... }
         var list = raw.domains || []
         var result = []
         var topSum = 0
@@ -205,236 +205,127 @@ Item {
         spacing: 4
 
         //
-        // 2×2 stat card grid
+        // Stat card area: tall top row + short bottom row
         //
-        Grid {
+        Column {
             width: parent.width
-            height: Math.floor((parent.height - parent.spacing - donutRow.height) )
-            columns: 2
-            columnSpacing: 4
-            rowSpacing: 4
+            height: Math.floor(parent.height - parent.spacing - donutRow.height)
+            spacing: 4
 
-            readonly property int cardW: Math.floor((width - columnSpacing) / 2)
-            readonly property int cardH: Math.floor((height - rowSpacing) / 2)
+            // Top row: Total Queries | Queries Blocked — fills remaining height
+            Row {
+                width: parent.width
+                height: parent.height - parent.spacing - bottomRow.height
+                spacing: 4
 
-            // Total Queries — teal (custom two-column layout)
-            Item {
-                width: parent.cardW
-                height: parent.cardH
+                readonly property int cardW: Math.floor((width - spacing) / 2)
 
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#0891B2"
-                    radius: 4
+                // Total Queries — teal
+                Item {
+                    width: parent.cardW
+                    height: parent.height
 
-                    Item {
+                    Rectangle {
                         anchors.fill: parent
-                        anchors.margins: 8
+                        color: "#0891B2"
+                        radius: 4
 
-                        // Left: title + big number + subtitle
-                        Column {
-                            id: leftCol
-                            width: parent.width * 0.52
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 2
-
-                            Text {
-                                text: "Total Queries"
-                                color: "white"
-                                font.bold: true
-                                font.pixelSize: 10
-                                opacity: 0.75
-                                width: parent.width
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                text: statsView.formatNum(statsView.totalQueries)
-                                color: "white"
-                                font.pixelSize: 22
-                                font.bold: true
-                                width: parent.width
-                                elide: Text.ElideRight
-                                fontSizeMode: Text.HorizontalFit
-                                minimumPixelSize: 12
-                            }
-                            Text {
-                                text: statsView.activeClients > 0 ? statsView.activeClients + " active clients" : ""
-                                color: "white"
-                                font.bold: true
-                                font.pixelSize: 10
-                                opacity: 0.75
-                                visible: statsView.activeClients > 0
-                                width: parent.width
-                                elide: Text.ElideRight
-                            }
-                        }
-
-                        // Divider
-                        Rectangle {
-                            id: divider
-                            width: 1
-                            anchors.left: leftCol.right
-                            anchors.leftMargin: 8
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            color: Qt.rgba(1, 1, 1, 0.25)
-                        }
-
-                        // Right: breakdown stats — stretches to fill remaining width
-                        Rectangle {
-                            anchors.left: divider.right
-                            anchors.leftMargin: 8
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            color: Qt.rgba(0, 0, 0, 0.8)
-                            radius: 3
+                        Item {
+                            anchors.fill: parent
+                            anchors.margins: 8
 
                             Column {
-                                anchors.fill: parent
-                                anchors.margins: 6
-                                spacing: 3
-
-                                Repeater {
-                                    model: [
-                                        { label: "Forwarded", val: statsView.forwardedQueries },
-                                        { label: "Cached", val: statsView.cachedQueries    },
-                                        { label: "Blocked", val: statsView.blockedQueries   },
-                                        { label: "Other", val: statsView.otherQueries     }
-                                    ]
-                                    Item {
-                                        width: parent.width
-                                        height: queryLabel.implicitHeight
-                                        Text {
-                                            id: queryLabel
-                                            anchors.left: parent.left
-                                            anchors.right: queryCount.left
-                                            anchors.rightMargin: 3
-                                            text: modelData.label + ":"
-                                            color: "white"
-                                            font.pixelSize: 10
-                                            opacity: 0.75
-                                            elide: Text.ElideRight
-                                        }
-                                        Text {
-                                            id: queryCount
-                                            anchors.right: parent.right
-                                            text: statsView.formatNum(modelData.val)
-                                            color: "white"
-                                            font.pixelSize: 10
-                                            font.bold: true
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Queries Blocked — red (custom two-column layout with top clients)
-            Item {
-                width: parent.cardW
-                height: parent.cardH
-
-                Rectangle {
-                    anchors.fill: parent
-                    color: "#DC2626"
-                    radius: 4
-
-                    Item {
-                        anchors.fill: parent
-                        anchors.margins: 8
-
-                        // Left: title + big number
-                        Column {
-                            id: blockedLeftCol
-                            width: parent.width * 0.38
-                            anchors.left: parent.left
-                            anchors.verticalCenter: parent.verticalCenter
-                            spacing: 2
-
-                            Text {
-                                text: "Queries Blocked"
-                                color: "white"
-                                font.bold: true
-                                font.pixelSize: 10
-                                opacity: 0.75
-                                width: parent.width
-                                elide: Text.ElideRight
-                            }
-                            Text {
-                                text: statsView.formatNum(statsView.blockedQueries)
-                                color: "white"
-                                font.pixelSize: 22
-                                font.bold: true
-                                width: parent.width
-                                elide: Text.ElideRight
-                                fontSizeMode: Text.HorizontalFit
-                                minimumPixelSize: 12
-                            }
-                            Text {
-                                text: statsView.percentBlocked.toFixed(1) + "% blocked"
-                                color: "white"
-                                font.bold: true
-                                font.pixelSize: 10
-                                opacity: 0.75
-                                width: parent.width
-                                elide: Text.ElideRight
-                            }
-                        }
-
-                        // Divider
-                        Rectangle {
-                            id: blockedDivider
-                            width: 1
-                            anchors.left: blockedLeftCol.right
-                            anchors.leftMargin: 8
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            color: Qt.rgba(1, 1, 1, 0.25)
-                        }
-
-                        // Right: top blocked domains — stretches to fill remaining width
-                        Rectangle {
-                            anchors.left: blockedDivider.right
-                            anchors.leftMargin: 8
-                            anchors.right: parent.right
-                            anchors.top: parent.top
-                            anchors.bottom: parent.bottom
-                            color: Qt.rgba(0, 0, 0, 0.8)
-                            radius: 3
-
-                            Column {
-                                anchors.fill: parent
-                                anchors.margins: 6
+                                id: leftCol
+                                width: parent.width * 0.52
+                                anchors.left: parent.left
                                 anchors.verticalCenter: parent.verticalCenter
-                                spacing: 3
+                                spacing: 2
 
-                                Repeater {
-                                    model: statsView.topBlockedDomains
-                                    Item {
-                                        width: parent.width
-                                        height: domainLabel.implicitHeight
-                                        Text {
-                                            id: domainLabel
-                                            anchors.left: parent.left
-                                            anchors.right: domainCount.left
-                                            anchors.rightMargin: 3
-                                            text: modelData.label
-                                            color: "white"
-                                            font.pixelSize: 10
-                                            opacity: 0.75
-                                            elide: Text.ElideRight
-                                        }
-                                        Text {
-                                            id: domainCount
-                                            anchors.right: parent.right
-                                            text: statsView.formatNum(modelData.val)
-                                            color: "white"
-                                            font.pixelSize: 10
-                                            font.bold: true
+                                Text {
+                                    text: "Total Queries"
+                                    color: "white"
+                                    font.bold: true
+                                    font.pixelSize: 10
+                                    opacity: 0.75
+                                    width: parent.width
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: statsView.formatNum(statsView.totalQueries)
+                                    color: "white"
+                                    font.pixelSize: 22
+                                    font.bold: true
+                                    width: parent.width
+                                    elide: Text.ElideRight
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: 12
+                                }
+                                Text {
+                                    text: statsView.activeClients > 0 ? statsView.activeClients + " active clients" : ""
+                                    color: "white"
+                                    font.bold: true
+                                    font.pixelSize: 10
+                                    opacity: 0.75
+                                    visible: statsView.activeClients > 0
+                                    width: parent.width
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Rectangle {
+                                id: divider
+                                width: 1
+                                anchors.left: leftCol.right
+                                anchors.leftMargin: 8
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                color: Qt.rgba(1, 1, 1, 0.25)
+                            }
+
+                            Rectangle {
+                                anchors.left: divider.right
+                                anchors.leftMargin: 8
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: queryStatsCol.implicitHeight + 12
+                                color: Qt.rgba(0, 0, 0, 0.8)
+                                radius: 3
+
+                                Column {
+                                    id: queryStatsCol
+                                    anchors.centerIn: parent
+                                    width: parent.width - 12
+                                    spacing: 3
+
+                                    Repeater {
+                                        model: [
+                                            { label: "Forwarded", val: statsView.forwardedQueries },
+                                            { label: "Cached",    val: statsView.cachedQueries    },
+                                            { label: "Blocked",   val: statsView.blockedQueries   },
+                                            { label: "Other",     val: statsView.otherQueries     }
+                                        ]
+                                        Item {
+                                            width: parent.width
+                                            height: queryLabel.implicitHeight
+                                            Text {
+                                                id: queryLabel
+                                                anchors.left: parent.left
+                                                anchors.right: queryCount.left
+                                                anchors.rightMargin: 3
+                                                text: modelData.label + ":"
+                                                color: "white"
+                                                font.pixelSize: 10
+                                                opacity: 0.75
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                id: queryCount
+                                                anchors.right: parent.right
+                                                text: statsView.formatNum(modelData.val)
+                                                color: "white"
+                                                font.pixelSize: 10
+                                                font.bold: true
+                                            }
                                         }
                                     }
                                 }
@@ -442,28 +333,145 @@ Item {
                         }
                     }
                 }
-            }
 
-            // Percentage Blocked — amber
-            StatCard {
-                width: parent.cardW
-                height: parent.cardH
-                cardColor: "#D97706"
-                title: "Percentage Blocked"
-                value: statsView.percentBlocked.toFixed(1) + "%"
-                subtitle: ""
-            }
+                // Queries Blocked — red
+                Item {
+                    width: parent.cardW
+                    height: parent.height
 
-            // Domains on Lists — green
-            StatCard {
-                width: parent.cardW
-                height: parent.cardH
-                cardColor: "#16A34A"
-                title: "Domains on Lists"
-                value: statsView.formatNum(statsView.domainsOnList)
-                subtitle: ""
-            }
-        } // end Grid
+                    Rectangle {
+                        anchors.fill: parent
+                        color: "#DC2626"
+                        radius: 4
+
+                        Item {
+                            anchors.fill: parent
+                            anchors.margins: 8
+
+                            Column {
+                                id: blockedLeftCol
+                                width: parent.width * 0.38
+                                anchors.left: parent.left
+                                anchors.verticalCenter: parent.verticalCenter
+                                spacing: 2
+
+                                Text {
+                                    text: "Queries Blocked"
+                                    color: "white"
+                                    font.bold: true
+                                    font.pixelSize: 10
+                                    opacity: 0.75
+                                    width: parent.width
+                                    elide: Text.ElideRight
+                                }
+                                Text {
+                                    text: statsView.formatNum(statsView.blockedQueries)
+                                    color: "white"
+                                    font.pixelSize: 22
+                                    font.bold: true
+                                    width: parent.width
+                                    elide: Text.ElideRight
+                                    fontSizeMode: Text.HorizontalFit
+                                    minimumPixelSize: 12
+                                }
+                                Text {
+                                    text: statsView.percentBlocked.toFixed(1) + "% blocked"
+                                    color: "white"
+                                    font.bold: true
+                                    font.pixelSize: 10
+                                    opacity: 0.75
+                                    width: parent.width
+                                    elide: Text.ElideRight
+                                }
+                            }
+
+                            Rectangle {
+                                id: blockedDivider
+                                width: 1
+                                anchors.left: blockedLeftCol.right
+                                anchors.leftMargin: 8
+                                anchors.top: parent.top
+                                anchors.bottom: parent.bottom
+                                color: Qt.rgba(1, 1, 1, 0.25)
+                            }
+
+                            Rectangle {
+                                anchors.left: blockedDivider.right
+                                anchors.leftMargin: 8
+                                anchors.right: parent.right
+                                anchors.verticalCenter: parent.verticalCenter
+                                height: domainStatsCol.implicitHeight + 12
+                                color: Qt.rgba(0, 0, 0, 0.8)
+                                radius: 3
+
+                                Column {
+                                    id: domainStatsCol
+                                    anchors.centerIn: parent
+                                    width: parent.width - 12
+                                    spacing: 3
+
+                                    Repeater {
+                                        model: statsView.topBlockedDomains
+                                        Item {
+                                            width: parent.width
+                                            height: domainLabel.implicitHeight
+                                            Text {
+                                                id: domainLabel
+                                                anchors.left: parent.left
+                                                anchors.right: domainCount.left
+                                                anchors.rightMargin: 3
+                                                text: modelData.label
+                                                color: "white"
+                                                font.pixelSize: 10
+                                                opacity: 0.75
+                                                elide: Text.ElideRight
+                                            }
+                                            Text {
+                                                id: domainCount
+                                                anchors.right: parent.right
+                                                text: statsView.formatNum(modelData.val)
+                                                color: "white"
+                                                font.pixelSize: 10
+                                                font.bold: true
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            } // end top row
+
+            // Bottom row: small stat cards sized to content
+            Row {
+                id: bottomRow
+                width: parent.width
+                height: pctCard.implicitHeight
+                spacing: 4
+
+                readonly property int cardW: Math.floor((width - spacing) / 2)
+
+                StatCard {
+                    id: pctCard
+                    width: parent.cardW
+                    height: parent.height
+                    cardColor: "#D97706"
+                    title: "Percentage Blocked"
+                    value: statsView.percentBlocked.toFixed(1) + "%"
+                    subtitle: ""
+                }
+
+                StatCard {
+                    width: parent.cardW
+                    height: parent.height
+                    cardColor: "#16A34A"
+                    title: "Domains on Lists"
+                    value: statsView.formatNum(statsView.domainsOnList)
+                    subtitle: ""
+                }
+            } // end bottom row
+        } // end stat card Column
 
         //
         // --- Donut chart row: Query Types + Upstream Servers ---
@@ -601,16 +609,18 @@ Item {
                         }
                     }
 
-                    // Legend — two columns
+                    // Legend — one column up to 5 items, two columns beyond that
                     Grid {
                         id: legendGrid
                         anchors.verticalCenter: parent.verticalCenter
                         width: parent.width - donutCanvas.width - parent.spacing
-                        columns: 2
+                        columns: card.items.length > 5 ? 2 : 1
                         columnSpacing: 6
                         rowSpacing: 3
 
-                        readonly property int cellW: Math.floor((width - columnSpacing) / 2)
+                        readonly property int cellW: columns === 2
+                            ? Math.floor((width - columnSpacing) / 2)
+                            : width
 
                         Repeater {
                             model: card.items.slice(0, 16)

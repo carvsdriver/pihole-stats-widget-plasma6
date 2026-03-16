@@ -2,6 +2,7 @@ import QtQuick 2.15
 import QtQuick.Layouts 1.15
 import "../code/GraphColors.js" as GraphColors
 import "../code/Utils.js" as Utils
+import "graphs"
 
 Item {
     id: statsView
@@ -467,14 +468,14 @@ Item {
             height: 130
             spacing: 4
 
-            DonutCard {
+            DonutGraph {
                 width: Math.floor((parent.width - parent.spacing) / 2)
                 height: parent.height
                 cardTitle: "Query Types"
                 items: statsView.queryTypeItems
             }
 
-            DonutCard {
+            DonutGraph {
                 width: Math.floor((parent.width - parent.spacing) / 2)
                 height: parent.height
                 cardTitle: "Upstream Servers"

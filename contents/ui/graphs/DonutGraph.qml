@@ -1,7 +1,7 @@
 import QtQuick 2.15
 
 Rectangle {
-    id: donutCard
+    id: donutGraph
 
     property string cardTitle: ""
     property var items: []
@@ -19,7 +19,7 @@ Rectangle {
         anchors.left: parent.left
         anchors.topMargin: 6
         anchors.leftMargin: 8
-        text: donutCard.cardTitle
+        text: donutGraph.cardTitle
         color: "white"
         font.pixelSize: 10
         font.bold: true
@@ -42,7 +42,7 @@ Rectangle {
             anchors.verticalCenter: parent.verticalCenter
             antialiasing: true
 
-            property var segments: donutCard.items
+            property var segments: donutGraph.items
 
             onSegmentsChanged: requestPaint()
             onWidthChanged: requestPaint()
@@ -87,8 +87,8 @@ Rectangle {
                 hoverEnabled: true
 
                 onPositionChanged: mouse => {
-                    var items = donutCard.items
-                    if (!items || items.length === 0) { donutCard.hoveredIndex = -1; return }
+                    var items = donutGraph.items
+                    if (!items || items.length === 0) { donutGraph.hoveredIndex = -1; return }
 
                     var cx = donutCanvas.width / 2
                     var cy = donutCanvas.height / 2
@@ -98,32 +98,32 @@ Rectangle {
                     var dy = mouse.y - cy
                     var dist = Math.sqrt(dx * dx + dy * dy)
 
-                    if (dist < innerR || dist > outerR) { donutCard.hoveredIndex = -1; return }
+                    if (dist < innerR || dist > outerR) { donutGraph.hoveredIndex = -1; return }
 
                     var total = 0
                     for (var i = 0; i < items.length; i++) total += items[i].val
-                    if (total === 0) { donutCard.hoveredIndex = -1; return }
+                    if (total === 0) { donutGraph.hoveredIndex = -1; return }
 
                     var angle = Math.atan2(dy, dx)
                     var gapRad = 0.03
                     var startA = -Math.PI / 2
-                    donutCard.hoveredIndex = -1
+                    donutGraph.hoveredIndex = -1
                     for (var s = 0; s < items.length; s++) {
                         var sweep = (items[s].val / total) * 2 * Math.PI - gapRad
                         if (sweep <= 0) { startA += sweep + gapRad; continue }
                         var endA = startA + sweep
                         var a = angle
                         while (a < startA) a += 2 * Math.PI
-                        if (a <= endA) { donutCard.hoveredIndex = s; break }
+                        if (a <= endA) { donutGraph.hoveredIndex = s; break }
                         startA = endA + gapRad
                     }
 
-                    var mapped = donutCanvas.mapToItem(donutCard, mouse.x, mouse.y)
-                    donutCard.tooltipX = mapped.x
-                    donutCard.tooltipY = mapped.y
+                    var mapped = donutCanvas.mapToItem(donutGraph, mouse.x, mouse.y)
+                    donutGraph.tooltipX = mapped.x
+                    donutGraph.tooltipY = mapped.y
                 }
 
-                onExited: donutCard.hoveredIndex = -1
+                onExited: donutGraph.hoveredIndex = -1
             }
         }
 
@@ -132,7 +132,7 @@ Rectangle {
             id: legendGrid
             anchors.verticalCenter: parent.verticalCenter
             width: parent.width - donutCanvas.width - parent.spacing
-            columns: donutCard.items.length > 5 ? 2 : 1
+            columns: donutGraph.items.length > 5 ? 2 : 1
             columnSpacing: 6
             rowSpacing: 3
 
@@ -141,7 +141,7 @@ Rectangle {
                 : width
 
             Repeater {
-                model: donutCard.items.slice(0, 16)
+                model: donutGraph.items.slice(0, 16)
                 Row {
                     spacing: 4
                     width: legendGrid.cellW
@@ -168,12 +168,12 @@ Rectangle {
 
     // Hover tooltip
     Rectangle {
-        visible: donutCard.hoveredIndex >= 0 && donutCard.hoveredIndex < donutCard.items.length
+        visible: donutGraph.hoveredIndex >= 0 && donutGraph.hoveredIndex < donutGraph.items.length
         z: 10
-        x: Math.min(Math.max(0, donutCard.tooltipX - width / 2), donutCard.width - width)
-        y: donutCard.tooltipY - height - 6 < 0
-           ? donutCard.tooltipY + 10
-           : donutCard.tooltipY - height - 6
+        x: Math.min(Math.max(0, donutGraph.tooltipX - width / 2), donutGraph.width - width)
+        y: donutGraph.tooltipY - height - 6 < 0
+           ? donutGraph.tooltipY + 10
+           : donutGraph.tooltipY - height - 6
         width: tooltipRow.implicitWidth + 12
         height: tooltipRow.implicitHeight + 8
         color: "#1a1a2e"
@@ -181,12 +181,12 @@ Rectangle {
         border.width: 1
         radius: 4
 
-        readonly property var seg: (donutCard.hoveredIndex >= 0 && donutCard.hoveredIndex < donutCard.items.length)
-                                   ? donutCard.items[donutCard.hoveredIndex] : null
+        readonly property var seg: (donutGraph.hoveredIndex >= 0 && donutGraph.hoveredIndex < donutGraph.items.length)
+                                   ? donutGraph.items[donutGraph.hoveredIndex] : null
         readonly property real pct: {
             if (!seg) return 0
             var total = 0
-            for (var i = 0; i < donutCard.items.length; i++) total += donutCard.items[i].val
+            for (var i = 0; i < donutGraph.items.length; i++) total += donutGraph.items[i].val
             return total > 0 ? (seg.val / total * 100) : 0
         }
 

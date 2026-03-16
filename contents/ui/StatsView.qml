@@ -399,8 +399,10 @@ Item {
                                     Repeater {
                                         model: statsView.topBlockedDomains
                                         Item {
+                                            id: domainRow
                                             width: parent.width
                                             height: domainLabel.implicitHeight
+
                                             Text {
                                                 id: domainLabel
                                                 anchors.left: parent.left
@@ -419,6 +421,19 @@ Item {
                                                 color: "white"
                                                 font.pixelSize: 10
                                                 font.bold: true
+                                            }
+
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                hoverEnabled: true
+                                                onEntered: {
+                                                    domainTooltip.tooltipText = modelData.label + "\n" + statsView.formatNum(modelData.val) + " blocked"
+                                                    var pos = domainRow.mapToItem(statsView, 0, domainRow.height + 2)
+                                                    domainTooltip.x = Math.min(pos.x, statsView.width - domainTooltip.width - 4)
+                                                    domainTooltip.y = pos.y
+                                                    domainTooltip.visible = true
+                                                }
+                                                onExited: domainTooltip.visible = false
                                             }
                                         }
                                     }
@@ -483,4 +498,26 @@ Item {
             }
         } // end donut row
     } // end Column
+
+    // Domain tooltip — floats above all content
+    Rectangle {
+        id: domainTooltip
+        visible: false
+        z: 100
+        property string tooltipText: ""
+        width: ttLabel.implicitWidth + 16
+        height: ttLabel.implicitHeight + 10
+        color: "#1E1E1E"
+        border.color: Qt.rgba(1, 1, 1, 0.18)
+        border.width: 1
+        radius: 4
+
+        Text {
+            id: ttLabel
+            anchors.centerIn: parent
+            text: domainTooltip.tooltipText
+            color: "white"
+            font.pixelSize: 11
+        }
+    }
 }

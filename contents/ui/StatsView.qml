@@ -1,6 +1,7 @@
 import QtQuick 2.15
 import QtQuick.Layouts 1.15
 import "../code/GraphColors.js" as GraphColors
+import "../code/Utils.js" as Utils
 
 Item {
     id: statsView
@@ -87,28 +88,12 @@ Item {
         return result
     }
 
-    function formatNum(n) {
-        var s = Math.round(n).toString()
-        return s.replace(/\B(?=(\d{3})+(?!\d))/g, ",")
-    }
-
+    function formatNum(n) { return Utils.formatNum(n) }
+    function formatLoad(load) { return Utils.formatLoad(load) }
     function openAdminConsole() {
-        let base = rootItem ? (rootItem.plasmoid.configuration.apiurl || "") : ""
-        if (!base) return
-        base = base.replace(/\/+$/, "")
-            .replace(/\/admin\/api\.php$/, "")
-            .replace(/\/admin\/api$/, "")
-            .replace(/\/api\.php$/, "")
-            .replace(/\/api$/, "")
-        Qt.openUrlExternally(base + "/admin")
-    }
-
-    function formatLoad(load) {
-        if (!load || load.length === 0) return "—"
-        var parts = []
-        for (var i = 0; i < Math.min(3, load.length); i++)
-            parts.push(parseFloat(load[i]).toFixed(2))
-        return parts.join(" / ")
+        var url = rootItem ? (rootItem.plasmoid.configuration.apiurl || "") : ""
+        var dest = Utils.adminUrl(url)
+        if (dest) Qt.openUrlExternally(dest)
     }
 
     MouseArea {
@@ -481,220 +466,6 @@ Item {
             width: parent.width
             height: 130
             spacing: 4
-
-            // Reusable donut card component
-            component DonutCard: Rectangle {
-                id: card
-                property string cardTitle: ""
-                property var items: []
-                property int hoveredIndex: -1
-                property real tooltipX: 0
-                property real tooltipY: 0
-                radius: 4
-                color: Qt.rgba(0, 0, 0, 0.28)
-                clip: true
-
-                Text {
-                    id: cardTitleText
-                    anchors.top: parent.top
-                    anchors.left: parent.left
-                    anchors.topMargin: 6
-                    anchors.leftMargin: 8
-                    text: card.cardTitle
-                    color: "white"
-                    font.pixelSize: 10
-                    font.bold: true
-                    opacity: 0.75
-                }
-
-                Row {
-                    anchors.top: cardTitleText.bottom
-                    anchors.topMargin: 4
-                    anchors.left: parent.left
-                    anchors.right: parent.right
-                    anchors.bottom: parent.bottom
-                    anchors.margins: 6
-                    spacing: 8
-
-                    // Donut canvas
-                    Canvas {
-                        id: donutCanvas
-                        width: Math.min(parent.height, parent.width * 0.45)
-                        height: parent.height
-                        anchors.verticalCenter: parent.verticalCenter
-                        antialiasing: true
-
-                        property var segments: card.items
-
-                        onSegmentsChanged: requestPaint()
-                        onWidthChanged: requestPaint()
-                        onHeightChanged: requestPaint()
-
-                        onPaint: {
-                            var ctx = getContext("2d")
-                            ctx.reset()
-
-                            if (!segments || segments.length === 0) return
-
-                            var total = 0
-                            for (var i = 0; i < segments.length; i++) total += segments[i].val
-                            if (total === 0) return
-
-                            var cx = width / 2
-                            var cy = height / 2
-                            var outerR = Math.min(cx, cy) - 1
-                            var innerR = outerR * 0.55
-                            var gapRad = 0.03  // ~1.7° gap between slices
-
-                            var startAngle = -Math.PI / 2
-                            for (var s = 0; s < segments.length; s++) {
-                                var sweep = (segments[s].val / total) * 2 * Math.PI - gapRad
-                                if (sweep <= 0) continue
-
-                                ctx.beginPath()
-                                ctx.moveTo(cx + innerR * Math.cos(startAngle),
-                                        cy + innerR * Math.sin(startAngle))
-                                ctx.arc(cx, cy, outerR, startAngle, startAngle + sweep)
-                                ctx.arc(cx, cy, innerR, startAngle + sweep, startAngle, true)
-                                ctx.closePath()
-                                ctx.fillStyle = segments[s].color
-                                ctx.fill()
-
-                                startAngle += sweep + gapRad
-                            }
-                        }
-
-                        MouseArea {
-                            anchors.fill: parent
-                            hoverEnabled: true
-
-                            onPositionChanged: mouse => {
-                                var items = card.items
-                                if (!items || items.length === 0) { card.hoveredIndex = -1; return }
-
-                                var cx = donutCanvas.width / 2
-                                var cy = donutCanvas.height / 2
-                                var outerR = Math.min(cx, cy) - 1
-                                var innerR = outerR * 0.55
-                                var dx = mouse.x - cx
-                                var dy = mouse.y - cy
-                                var dist = Math.sqrt(dx * dx + dy * dy)
-
-                                if (dist < innerR || dist > outerR) { card.hoveredIndex = -1; return }
-
-                                var total = 0
-                                for (var i = 0; i < items.length; i++) total += items[i].val
-                                if (total === 0) { card.hoveredIndex = -1; return }
-
-                                var angle = Math.atan2(dy, dx)
-                                var gapRad = 0.03
-                                var startA = -Math.PI / 2
-                                card.hoveredIndex = -1
-                                for (var s = 0; s < items.length; s++) {
-                                    var sweep = (items[s].val / total) * 2 * Math.PI - gapRad
-                                    if (sweep <= 0) { startA += sweep + gapRad; continue }
-                                    var endA = startA + sweep
-                                    var a = angle
-                                    while (a < startA) a += 2 * Math.PI
-                                    if (a <= endA) { card.hoveredIndex = s; break }
-                                    startA = endA + gapRad
-                                }
-
-                                var mapped = donutCanvas.mapToItem(card, mouse.x, mouse.y)
-                                card.tooltipX = mapped.x
-                                card.tooltipY = mapped.y
-                            }
-
-                            onExited: card.hoveredIndex = -1
-                        }
-                    }
-
-                    // Legend — one column up to 5 items, two columns beyond that
-                    Grid {
-                        id: legendGrid
-                        anchors.verticalCenter: parent.verticalCenter
-                        width: parent.width - donutCanvas.width - parent.spacing
-                        columns: card.items.length > 5 ? 2 : 1
-                        columnSpacing: 6
-                        rowSpacing: 3
-
-                        readonly property int cellW: columns === 2
-                            ? Math.floor((width - columnSpacing) / 2)
-                            : width
-
-                        Repeater {
-                            model: card.items.slice(0, 16)
-                            Row {
-                                spacing: 4
-                                width: legendGrid.cellW
-
-                                Rectangle {
-                                    width: 8
-                                    height: 8
-                                    radius: 2
-                                    color: modelData.color
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                                Text {
-                                    width: parent.width - 8 - parent.spacing
-                                    text: modelData.label
-                                    color: "white"
-                                    font.pixelSize: 9
-                                    elide: Text.ElideRight
-                                    anchors.verticalCenter: parent.verticalCenter
-                                }
-                            }
-                        }
-                    }
-                }
-
-                // Hover tooltip
-                Rectangle {
-                    visible: card.hoveredIndex >= 0 && card.hoveredIndex < card.items.length
-                    z: 10
-                    x: Math.min(Math.max(0, card.tooltipX - width / 2), card.width - width)
-                    y: card.tooltipY - height - 6 < 0
-                    ? card.tooltipY + 10
-                    : card.tooltipY - height - 6
-                    width: tooltipRow.implicitWidth + 12
-                    height: tooltipRow.implicitHeight + 8
-                    color: "#1a1a2e"
-                    border.color: Qt.rgba(1, 1, 1, 0.15)
-                    border.width: 1
-                    radius: 4
-
-                    readonly property var seg: (card.hoveredIndex >= 0 && card.hoveredIndex < card.items.length)
-                                            ? card.items[card.hoveredIndex] : null
-                    readonly property real pct: {
-                        if (!seg) return 0
-                        var total = 0
-                        for (var i = 0; i < card.items.length; i++) total += card.items[i].val
-                        return total > 0 ? (seg.val / total * 100) : 0
-                    }
-
-                    Row {
-                        id: tooltipRow
-                        anchors.centerIn: parent
-                        spacing: 5
-
-                        Rectangle {
-                            width: 8
-                            height: 8
-                            radius: 2
-                            color: parent.parent.seg ? parent.parent.seg.color : "transparent"
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                        Text {
-                            text: parent.parent.seg
-                                ? (parent.parent.seg.label + ": " + parent.parent.pct.toFixed(1) + "%")
-                                : ""
-                            color: "white"
-                            font.pixelSize: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                        }
-                    }
-                }
-            }
 
             DonutCard {
                 width: Math.floor((parent.width - parent.spacing) / 2)

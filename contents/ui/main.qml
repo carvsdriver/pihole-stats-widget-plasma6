@@ -53,7 +53,7 @@ PlasmoidItem {
 
     // Which compact graph was last clicked — drives FullView content.
     // "query" = query history graph, "client" = per-client graph
-    property string activeGraph: "query"
+    property string activeGraph: "stats"
 
     // True once the user has saved the config page at least once.
     // Bound directly to the persisted flag so it updates reactively.

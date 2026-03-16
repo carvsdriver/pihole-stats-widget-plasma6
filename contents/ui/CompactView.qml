@@ -2,6 +2,7 @@ import QtQuick 2.15
 import org.kde.kirigami as Kirigami
 import org.kde.plasma.core as PlasmaCore
 import "graphs"
+import "../code/Utils.js" as Utils
 
 MouseArea {
     id: compact
@@ -51,14 +52,8 @@ MouseArea {
     // Mirrors the same function in FullView.qml.
     //
     function openAdminConsole() {
-        let base = plasmoid.configuration.apiurl || ""
-        if (!base) return
-        base = base.replace(/\/+$/, "")
-            .replace(/\/admin\/api\.php$/, "")
-            .replace(/\/admin\/api$/, "")
-            .replace(/\/api\.php$/, "")
-            .replace(/\/api$/, "")
-        Qt.openUrlExternally(base + "/admin")
+        var dest = Utils.adminUrl(plasmoid.configuration.apiurl || "")
+        if (dest) Qt.openUrlExternally(dest)
     }
 
     //

@@ -6,6 +6,7 @@ import org.kde.plasma.extras as PlasmaExtras
 
 import "graphs"
 import "../code/GraphColors.js" as GraphColors
+import "../code/Utils.js" as Utils
 
 PlasmaExtras.Representation {
     id: fullView
@@ -20,8 +21,9 @@ PlasmaExtras.Representation {
     Layout.maximumWidth: Kirigami.Units.gridUnit * 200 // ≈ 3600 px — allows horizontal resizing
 
     // --- Window Height ---
-    Layout.preferredHeight: fullView.showingBoth ? 320 : fullView.showingStats ? 320 : 160
-    Layout.minimumHeight: fullView.showingBoth ? 200 : fullView.showingStats ? 320 : 104
+    // Graph view (single or both) and stats view have independent preferred/minimum heights.
+    Layout.preferredHeight: fullView.showingStats ? 320 : fullView.showingBoth ? 200 : 150
+    Layout.minimumHeight: fullView.showingStats ? 320 : fullView.showingBoth ? 200 : 150
 
     collapseMarginsHint: true
 
@@ -52,13 +54,7 @@ PlasmaExtras.Representation {
     readonly property int recentQPerMin: rootItem ? rootItem.recentQueriesPerMin : 0
     readonly property bool piholeBlocking: rootItem ? rootItem.piholeBlocking : true
 
-    function formatLoad(load) {
-        if (!load || load.length === 0) return "—"
-        var parts = []
-        for (var i = 0; i < Math.min(3, load.length); i++)
-            parts.push(parseFloat(load[i]).toFixed(2))
-        return parts.join(" / ")
-    }
+    function formatLoad(load) { return Utils.formatLoad(load) }
 
     function buildQueryTooltipItems(buckets, idx) {
         if (!buckets || idx < 0 || idx >= buckets.length) return []
@@ -67,10 +63,10 @@ PlasmaExtras.Representation {
         var total = f + c + bl + o
         if (total === 0) return [{ text: "No Data", color: "" }]
         return [
-            { text: "Forwarded: " + f, color: "#4CAF50" },
-            { text: "Cached: " + c, color: "#2196F3" },
-            { text: "Blocked: " + bl, color: "#F44336" },
-            { text: "Other: " + o, color: "#9E9E9E" },
+            { text: "Forwarded: " + f, color: GraphColors.queryColors.forwarded },
+            { text: "Cached: " + c, color: GraphColors.queryColors.cached },
+            { text: "Blocked: " + bl, color: GraphColors.queryColors.blocked },
+            { text: "Other: " + o, color: GraphColors.queryColors.other },
             { text: "Total: " + total, color: "" }
         ]
     }
@@ -110,14 +106,8 @@ PlasmaExtras.Representation {
     }
 
     function openAdminConsole() {
-        let base = plasmoid.configuration.apiurl || ""
-        if (!base) return
-        base = base.replace(/\/+$/, "")
-            .replace(/\/admin\/api\.php$/, "")
-            .replace(/\/admin\/api$/, "")
-            .replace(/\/api\.php$/, "")
-            .replace(/\/api$/, "")
-        Qt.openUrlExternally(base + "/admin")
+        var dest = Utils.adminUrl(plasmoid.configuration.apiurl || "")
+        if (dest) Qt.openUrlExternally(dest)
     }
 
     //

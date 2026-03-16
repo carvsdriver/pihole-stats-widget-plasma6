@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import "../../code/GraphColors.js" as GraphColors
 
 Canvas {
     id: graph
@@ -133,22 +134,22 @@ Canvas {
             var y = height
 
             // other (grey)
-            ctx.fillStyle = "#9E9E9E"
+            ctx.fillStyle = GraphColors.queryColors.other
             ctx.fillRect(x, y - oH, bw, oH)
             y -= oH
 
             // blocked (red)
-            ctx.fillStyle = "#F44336"
+            ctx.fillStyle = GraphColors.queryColors.blocked
             ctx.fillRect(x, y - bH, bw, bH)
             y -= bH
 
             // cached (blue)
-            ctx.fillStyle = "#2196F3"
+            ctx.fillStyle = GraphColors.queryColors.cached
             ctx.fillRect(x, y - cH, bw, cH)
             y -= cH
 
             // forwarded (green)
-            ctx.fillStyle = "#4CAF50"
+            ctx.fillStyle = GraphColors.queryColors.forwarded
             ctx.fillRect(x, y - fH, bw, fH)
         }
     }

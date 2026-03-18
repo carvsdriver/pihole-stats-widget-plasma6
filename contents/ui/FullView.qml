@@ -767,7 +767,7 @@ PlasmaExtras.Representation {
         z: 10
         anchors.top:       parent.top
         anchors.right:     parent.right
-        anchors.topMargin: 2
+        anchors.topMargin: fullView.showingStats ? 4 : 2
         height: 16
         width:  blockingLabel.implicitWidth + 16
         radius: 8

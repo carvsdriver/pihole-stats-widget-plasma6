@@ -844,8 +844,8 @@ PlasmaExtras.Representation {
                 : Math.min(cursorY + 16, parent.height - height - 2)
         }
 
-        color: Qt.rgba(0.08, 0.08, 0.08, 0.88)
-        border.color: Qt.rgba(1, 1, 1, 0.18)
+        color: Kirigami.Theme.tooltipBackgroundColor
+        border.color: Kirigami.Theme.separatorColor
         border.width: 1
         radius: 4
 
@@ -867,7 +867,7 @@ PlasmaExtras.Representation {
                     }
                     Text {
                         text: modelData.text
-                        color: "white"
+                        color: Kirigami.Theme.tooltipTextColor
                         font.pixelSize: 11
                     }
                 }

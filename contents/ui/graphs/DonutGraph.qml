@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import org.kde.kirigami as Kirigami
 
 Rectangle {
     id: donutGraph
@@ -10,7 +11,7 @@ Rectangle {
     property real tooltipY: 0
 
     radius: 4
-    color: Qt.rgba(0, 0, 0, 0.28)
+    color: Kirigami.Theme.alternateBackgroundColor
     clip: true
 
     Text {
@@ -20,7 +21,7 @@ Rectangle {
         anchors.topMargin: 6
         anchors.leftMargin: 8
         text: donutGraph.cardTitle
-        color: "white"
+        color: Kirigami.Theme.textColor
         font.pixelSize: 10
         font.bold: true
         opacity: 0.75
@@ -156,7 +157,7 @@ Rectangle {
                     Text {
                         width: parent.width - 8 - parent.spacing
                         text: modelData.label
-                        color: "white"
+                        color: Kirigami.Theme.textColor
                         font.pixelSize: 9
                         elide: Text.ElideRight
                         anchors.verticalCenter: parent.verticalCenter
@@ -176,8 +177,8 @@ Rectangle {
            : donutGraph.tooltipY - height - 6
         width: tooltipRow.implicitWidth + 12
         height: tooltipRow.implicitHeight + 8
-        color: "#1a1a2e"
-        border.color: Qt.rgba(1, 1, 1, 0.15)
+        color: Kirigami.Theme.tooltipBackgroundColor
+        border.color: Kirigami.Theme.separatorColor
         border.width: 1
         radius: 4
 
@@ -206,7 +207,7 @@ Rectangle {
                 text: parent.parent.seg
                       ? (parent.parent.seg.label + ": " + parent.parent.pct.toFixed(1) + "%")
                       : ""
-                color: "white"
+                color: Kirigami.Theme.tooltipTextColor
                 font.pixelSize: 10
                 anchors.verticalCenter: parent.verticalCenter
             }

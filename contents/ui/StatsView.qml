@@ -1,5 +1,6 @@
 import QtQuick 2.15
 import QtQuick.Layouts 1.15
+import org.kde.kirigami as Kirigami
 import "../code/GraphColors.js" as GraphColors
 import "../code/Utils.js" as Utils
 import "graphs"
@@ -122,7 +123,7 @@ Item {
         anchors.left: parent.left
         anchors.right: parent.right
         height: 24
-        color: Qt.rgba(0, 0, 0, 0.28)
+        color: Kirigami.Theme.alternateBackgroundColor
         radius: 3
 
         Row {
@@ -145,7 +146,7 @@ Item {
                 }
                 Text {
                     text: statsView.blocking ? "Active" : "Disabled"
-                    color: "white"
+                    color: Kirigami.Theme.textColor
                     font.pixelSize: 10
                     anchors.verticalCenter: parent.verticalCenter
                 }
@@ -154,7 +155,7 @@ Item {
             // Queries per minute
             Text {
                 text: statsView.recentQPerMin + " q/min"
-                color: "white"
+                color: Kirigami.Theme.textColor
                 font.pixelSize: 10
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -162,7 +163,7 @@ Item {
             // CPU load average
             Text {
                 text: "Load: " + statsView.formatLoad(statsView.cpuLoad)
-                color: "white"
+                color: Kirigami.Theme.textColor
                 font.pixelSize: 10
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -172,7 +173,7 @@ Item {
                 text: statsView.sysInfo !== null
                       ? "Mem: " + statsView.memPercent.toFixed(1) + "%"
                       : "Mem: —"
-                color: "white"
+                color: Kirigami.Theme.textColor
                 font.pixelSize: 10
                 anchors.verticalCenter: parent.verticalCenter
             }
@@ -507,8 +508,8 @@ Item {
         property string tooltipText: ""
         width: ttLabel.implicitWidth + 16
         height: ttLabel.implicitHeight + 10
-        color: "#1E1E1E"
-        border.color: Qt.rgba(1, 1, 1, 0.18)
+        color: Kirigami.Theme.tooltipBackgroundColor
+        border.color: Kirigami.Theme.separatorColor
         border.width: 1
         radius: 4
 
@@ -516,7 +517,7 @@ Item {
             id: ttLabel
             anchors.centerIn: parent
             text: domainTooltip.tooltipText
-            color: "white"
+            color: Kirigami.Theme.tooltipTextColor
             font.pixelSize: 11
         }
     }

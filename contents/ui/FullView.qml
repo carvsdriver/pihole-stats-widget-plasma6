@@ -13,7 +13,7 @@ PlasmaExtras.Representation {
 
     // --- Y-axis label column width ---
     // Must match QueryGraphFull.yAxisWidth. Change both together.
-    property int yAxisWidth: 42
+    readonly property int yAxisWidth: Math.round(Kirigami.Units.gridUnit * 2.5)
 
     // --- Window Width ---
     Layout.preferredWidth: Kirigami.Units.gridUnit * 30  // ≈ 540 px
@@ -22,8 +22,8 @@ PlasmaExtras.Representation {
 
     // --- Window Height ---
     // Graph view (single or both) and stats view have independent preferred/minimum heights.
-    Layout.preferredHeight: fullView.showingStats ? 320 : fullView.showingBoth ? 200 : 150
-    Layout.minimumHeight: fullView.showingStats ? 320 : fullView.showingBoth ? 200 : 150
+    Layout.preferredHeight: fullView.showingStats ? Kirigami.Units.gridUnit * 18 : fullView.showingBoth ? Kirigami.Units.gridUnit * 12 : Kirigami.Units.gridUnit * 9
+    Layout.minimumHeight: fullView.showingStats ? Kirigami.Units.gridUnit * 18 : fullView.showingBoth ? Kirigami.Units.gridUnit * 12 : Kirigami.Units.gridUnit * 9
 
     collapseMarginsHint: true
 
@@ -191,13 +191,13 @@ PlasmaExtras.Representation {
             anchors.top:   parent.top
             anchors.left:  parent.left
             anchors.right: parent.right
-            height: 20
+            height: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing
 
             Text {
                 id: queryTitleText
                 anchors.verticalCenter: parent.verticalCenter
                 text:           "Total queries"
-                font.pixelSize: 14
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize
                 font.bold:      true
                 color:          Kirigami.Theme.textColor
             }
@@ -211,19 +211,19 @@ PlasmaExtras.Representation {
                 Text {
                     text: fullView.recentQPerMin + " q/min"
                     color: Kirigami.Theme.textColor
-                    font.pixelSize: 10
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
                     text: "Load: " + fullView.formatLoad(fullView.cpuLoad)
                     color: Kirigami.Theme.textColor
-                    font.pixelSize: 10
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
                     text: fullView.sysInfo !== null ? "Mem: " + fullView.memPercent.toFixed(1) + "%" : "Mem: —"
                     color: Kirigami.Theme.textColor
-                    font.pixelSize: 10
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -311,18 +311,18 @@ PlasmaExtras.Representation {
 
         Item {
             id: clientTitleBar
-            anchors.top:   parent.top
-            anchors.left:  parent.left
+            anchors.top: parent.top
+            anchors.left: parent.left
             anchors.right: parent.right
-            height: 20
+            height: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing
 
             Text {
                 id: clientTitleText
                 anchors.verticalCenter: parent.verticalCenter
-                text:           "Queries by client"
-                font.pixelSize: 14
-                font.bold:      true
-                color:          Kirigami.Theme.textColor
+                text: "Queries by client"
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize
+                font.bold: true
+                color: Kirigami.Theme.textColor
             }
 
             Row {
@@ -334,19 +334,19 @@ PlasmaExtras.Representation {
                 Text {
                     text: fullView.recentQPerMin + " q/min"
                     color: Kirigami.Theme.textColor
-                    font.pixelSize: 10
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
                     text: "Load: " + fullView.formatLoad(fullView.cpuLoad)
                     color: Kirigami.Theme.textColor
-                    font.pixelSize: 10
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                     anchors.verticalCenter: parent.verticalCenter
                 }
                 Text {
                     text: fullView.sysInfo !== null ? "Mem: " + fullView.memPercent.toFixed(1) + "%" : "Mem: —"
                     color: Kirigami.Theme.textColor
-                    font.pixelSize: 10
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -478,13 +478,13 @@ PlasmaExtras.Representation {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    height: 20
+                    height: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing
 
                     Text {
                         id: bothQueryTitleText
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Total queries"
-                        font.pixelSize: 14
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize
                         font.bold: true
                         color: Kirigami.Theme.textColor
                     }
@@ -498,19 +498,19 @@ PlasmaExtras.Representation {
                         Text {
                             text: fullView.recentQPerMin + " q/min"
                             color: Kirigami.Theme.textColor
-                            font.pixelSize: 10
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: "Load: " + fullView.formatLoad(fullView.cpuLoad)
                             color: Kirigami.Theme.textColor
-                            font.pixelSize: 10
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: fullView.sysInfo !== null ? "Mem: " + fullView.memPercent.toFixed(1) + "%" : "Mem: —"
                             color: Kirigami.Theme.textColor
-                            font.pixelSize: 10
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -591,13 +591,13 @@ PlasmaExtras.Representation {
                     anchors.top: parent.top
                     anchors.left: parent.left
                     anchors.right: parent.right
-                    height: 20
+                    height: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing
 
                     Text {
                         id: bothClientTitleText
                         anchors.verticalCenter: parent.verticalCenter
                         text: "Queries by client"
-                        font.pixelSize: 14
+                        font.pointSize: Kirigami.Theme.defaultFont.pointSize
                         font.bold: true
                         color: Kirigami.Theme.textColor
                     }
@@ -611,19 +611,19 @@ PlasmaExtras.Representation {
                         Text {
                             text: fullView.recentQPerMin + " q/min"
                             color: Kirigami.Theme.textColor
-                            font.pixelSize: 10
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: "Load: " + fullView.formatLoad(fullView.cpuLoad)
                             color: Kirigami.Theme.textColor
-                            font.pixelSize: 10
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
                             anchors.verticalCenter: parent.verticalCenter
                         }
                         Text {
                             text: fullView.sysInfo !== null ? "Mem: " + fullView.memPercent.toFixed(1) + "%" : "Mem: —"
                             color: Kirigami.Theme.textColor
-                            font.pixelSize: 10
+                            font.pointSize: Kirigami.Theme.smallFont.pointSize
                             anchors.verticalCenter: parent.verticalCenter
                         }
                     }
@@ -745,7 +745,7 @@ PlasmaExtras.Representation {
                 anchors.horizontalCenter: parent.horizontalCenter
                 text: "Blocking Disabled"
                 color: "white"
-                font.pixelSize: 14
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize
                 font.bold: true
             }
 
@@ -754,7 +754,7 @@ PlasmaExtras.Representation {
                 visible: blockingDisabledOverlay.countdownText !== ""
                 text: blockingDisabledOverlay.countdownText
                 color: "#F44336"
-                font.pixelSize: 12
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize
             }
         }
     }
@@ -768,9 +768,9 @@ PlasmaExtras.Representation {
         anchors.top:       parent.top
         anchors.right:     parent.right
         anchors.topMargin: fullView.showingStats ? 4 : 2
-        height: 16
-        width:  blockingLabel.implicitWidth + 16
-        radius: 8
+        height: Kirigami.Units.gridUnit - Kirigami.Units.smallSpacing
+        width: blockingLabel.implicitWidth + Kirigami.Units.largeSpacing * 2
+        radius: height / 2
         visible: !fullView.hasError
 
         color: rootItem && rootItem.piholeBlocking ? "#4CAF50" : "#F44336"
@@ -781,7 +781,7 @@ PlasmaExtras.Representation {
             anchors.centerIn: parent
             text: rootItem && rootItem.piholeBlocking ? "Blocking Enabled" : "Blocking Disabled"
             color: "white"
-            font.pixelSize: 10
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
             font.bold: true
         }
 
@@ -868,7 +868,7 @@ PlasmaExtras.Representation {
                     Text {
                         text: modelData.text
                         color: Kirigami.Theme.tooltipTextColor
-                        font.pixelSize: 11
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
                     }
                 }
             }

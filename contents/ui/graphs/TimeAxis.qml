@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import org.kde.kirigami as Kirigami
 
 Item {
     id: axis
@@ -18,7 +19,7 @@ Item {
     //
     readonly property int bucketsPerHour: 6
 
-    height: 20
+    height: Kirigami.Units.gridUnit
 
     Canvas {
         id: canvas
@@ -31,7 +32,8 @@ Item {
             ctx.clearRect(0, 0, width, height)
 
             ctx.fillStyle = "rgba(255,255,255,0.55)"
-            ctx.font      = "10px sans-serif"
+            ctx.font = Kirigami.Theme.smallFont.pointSize + "pt sans-serif"
+            ctx.textBaseline = "middle"
 
             if (bucketCount <= 0)
                 return
@@ -67,7 +69,7 @@ Item {
                     continue
 
                 var label = (clockHour < 10 ? "0" + clockHour : "" + clockHour) + ":00"
-                ctx.fillText(label, x, 12)
+                ctx.fillText(label, x, height / 2)
             }
         }
 

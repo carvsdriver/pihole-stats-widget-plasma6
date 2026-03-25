@@ -122,7 +122,7 @@ Item {
         anchors.top: parent.top
         anchors.left: parent.left
         anchors.right: parent.right
-        height: 24
+        height: Kirigami.Units.gridUnit + Kirigami.Units.smallSpacing
         color: Kirigami.Theme.alternateBackgroundColor
         radius: 3
 
@@ -147,7 +147,7 @@ Item {
                 Text {
                     text: statsView.blocking ? "Active" : "Disabled"
                     color: Kirigami.Theme.textColor
-                    font.pixelSize: 10
+                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                     anchors.verticalCenter: parent.verticalCenter
                 }
             }
@@ -156,7 +156,7 @@ Item {
             Text {
                 text: statsView.recentQPerMin + " q/min"
                 color: Kirigami.Theme.textColor
-                font.pixelSize: 10
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -164,7 +164,7 @@ Item {
             Text {
                 text: "Load: " + statsView.formatLoad(statsView.cpuLoad)
                 color: Kirigami.Theme.textColor
-                font.pixelSize: 10
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
                 anchors.verticalCenter: parent.verticalCenter
             }
 
@@ -174,7 +174,7 @@ Item {
                       ? "Mem: " + statsView.memPercent.toFixed(1) + "%"
                       : "Mem: —"
                 color: Kirigami.Theme.textColor
-                font.pixelSize: 10
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
                 anchors.verticalCenter: parent.verticalCenter
             }
         }
@@ -232,7 +232,7 @@ Item {
                                     text: "Total Queries"
                                     color: "white"
                                     font.bold: true
-                                    font.pixelSize: 10
+                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                                     opacity: 0.75
                                     width: parent.width
                                     elide: Text.ElideRight
@@ -240,18 +240,18 @@ Item {
                                 Text {
                                     text: statsView.formatNum(statsView.totalQueries)
                                     color: "white"
-                                    font.pixelSize: 22
+                                    font.pointSize: Math.round(Kirigami.Theme.defaultFont.pointSize * 2)
                                     font.bold: true
                                     width: parent.width
                                     elide: Text.ElideRight
                                     fontSizeMode: Text.HorizontalFit
-                                    minimumPixelSize: 12
+                                    minimumPointSize: Kirigami.Theme.defaultFont.pointSize
                                 }
                                 Text {
                                     text: statsView.activeClients > 0 ? statsView.activeClients + " active clients" : ""
                                     color: "white"
                                     font.bold: true
-                                    font.pixelSize: 10
+                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                                     opacity: 0.75
                                     visible: statsView.activeClients > 0
                                     width: parent.width
@@ -301,7 +301,7 @@ Item {
                                                 anchors.rightMargin: 3
                                                 text: modelData.label + ":"
                                                 color: "white"
-                                                font.pixelSize: 10
+                                                font.pointSize: Kirigami.Theme.smallFont.pointSize
                                                 opacity: 0.75
                                                 elide: Text.ElideRight
                                             }
@@ -310,7 +310,7 @@ Item {
                                                 anchors.right: parent.right
                                                 text: statsView.formatNum(modelData.val)
                                                 color: "white"
-                                                font.pixelSize: 10
+                                                font.pointSize: Kirigami.Theme.smallFont.pointSize
                                                 font.bold: true
                                             }
                                         }
@@ -346,7 +346,7 @@ Item {
                                     text: "Queries Blocked"
                                     color: "white"
                                     font.bold: true
-                                    font.pixelSize: 10
+                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                                     opacity: 0.75
                                     width: parent.width
                                     elide: Text.ElideRight
@@ -354,18 +354,18 @@ Item {
                                 Text {
                                     text: statsView.formatNum(statsView.blockedQueries)
                                     color: "white"
-                                    font.pixelSize: 22
+                                    font.pointSize: Math.round(Kirigami.Theme.defaultFont.pointSize * 2)
                                     font.bold: true
                                     width: parent.width
                                     elide: Text.ElideRight
                                     fontSizeMode: Text.HorizontalFit
-                                    minimumPixelSize: 12
+                                    minimumPointSize: Kirigami.Theme.defaultFont.pointSize
                                 }
                                 Text {
                                     text: statsView.percentBlocked.toFixed(1) + "% blocked"
                                     color: "white"
                                     font.bold: true
-                                    font.pixelSize: 10
+                                    font.pointSize: Kirigami.Theme.smallFont.pointSize
                                     opacity: 0.75
                                     width: parent.width
                                     elide: Text.ElideRight
@@ -411,7 +411,7 @@ Item {
                                                 anchors.rightMargin: 3
                                                 text: modelData.label
                                                 color: "white"
-                                                font.pixelSize: 10
+                                                font.pointSize: Kirigami.Theme.smallFont.pointSize
                                                 opacity: 0.75
                                                 elide: Text.ElideRight
                                             }
@@ -420,7 +420,7 @@ Item {
                                                 anchors.right: parent.right
                                                 text: statsView.formatNum(modelData.val)
                                                 color: "white"
-                                                font.pixelSize: 10
+                                                font.pointSize: Kirigami.Theme.smallFont.pointSize
                                                 font.bold: true
                                             }
 
@@ -481,7 +481,7 @@ Item {
         Row {
             id: donutRow
             width: parent.width
-            height: 130
+            height: Kirigami.Units.gridUnit * 7
             spacing: 4
 
             DonutGraph {
@@ -518,7 +518,7 @@ Item {
             anchors.centerIn: parent
             text: domainTooltip.tooltipText
             color: Kirigami.Theme.tooltipTextColor
-            font.pixelSize: 11
+            font.pointSize: Kirigami.Theme.smallFont.pointSize
         }
     }
 }

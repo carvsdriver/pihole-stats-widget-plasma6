@@ -22,7 +22,7 @@ Rectangle {
         anchors.leftMargin: 8
         text: donutGraph.cardTitle
         color: Kirigami.Theme.textColor
-        font.pixelSize: 10
+        font.pointSize: Kirigami.Theme.smallFont.pointSize
         font.bold: true
         opacity: 0.75
     }
@@ -158,7 +158,7 @@ Rectangle {
                         width: parent.width - 8 - parent.spacing
                         text: modelData.label
                         color: Kirigami.Theme.textColor
-                        font.pixelSize: 9
+                        font.pointSize: Kirigami.Theme.smallFont.pointSize
                         elide: Text.ElideRight
                         anchors.verticalCenter: parent.verticalCenter
                     }
@@ -208,7 +208,7 @@ Rectangle {
                       ? (parent.parent.seg.label + ": " + parent.parent.pct.toFixed(1) + "%")
                       : ""
                 color: Kirigami.Theme.tooltipTextColor
-                font.pixelSize: 10
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
                 anchors.verticalCenter: parent.verticalCenter
             }
         }

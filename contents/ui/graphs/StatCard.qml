@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import org.kde.kirigami as Kirigami
 
 Item {
     property string cardColor: "#333333"
@@ -24,7 +25,7 @@ Item {
             Text {
                 text: title
                 color: "white"
-                font.pixelSize: 12
+                font.pointSize: Kirigami.Theme.defaultFont.pointSize
                 font.bold: true
                 opacity: 0.75
                 width: parent.width
@@ -34,18 +35,18 @@ Item {
             Text {
                 text: value
                 color: "white"
-                font.pixelSize: 22
+                font.pointSize: Math.round(Kirigami.Theme.defaultFont.pointSize * 2)
                 font.bold: true
                 width: parent.width
                 elide: Text.ElideRight
                 fontSizeMode: Text.HorizontalFit
-                minimumPixelSize: 12
+                minimumPointSize: Kirigami.Theme.defaultFont.pointSize
             }
 
             Text {
                 text: subtitle
                 color: "white"
-                font.pixelSize: 10
+                font.pointSize: Kirigami.Theme.smallFont.pointSize
                 opacity: 0.75
                 visible: subtitle !== ""
                 width: parent.width

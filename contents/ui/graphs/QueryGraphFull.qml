@@ -1,4 +1,5 @@
 import QtQuick 2.15
+import org.kde.kirigami as Kirigami
 import "../../code/GraphColors.js" as GraphColors
 
 Canvas {
@@ -88,8 +89,8 @@ Canvas {
         //
         var barX0 = yAxisWidth
 
-        ctx.font         = "10px sans-serif"
-        ctx.textAlign    = "right"
+        ctx.font = Kirigami.Theme.smallFont.pointSize + "pt sans-serif"
+        ctx.textAlign = "right"
         ctx.textBaseline = "middle"
 
         for (var g = 0; g <= gridTicks; g++) {
@@ -98,7 +99,7 @@ Canvas {
             var labelY = Math.min(Math.max(gy, 6), height - 6)
 
             ctx.strokeStyle = "rgba(255,255,255,0.12)"
-            ctx.lineWidth   = 1
+            ctx.lineWidth = 1
             ctx.beginPath()
             ctx.moveTo(barX0, gy)
             ctx.lineTo(width,  gy)

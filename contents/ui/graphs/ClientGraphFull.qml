@@ -24,18 +24,9 @@ Canvas {
     // Increase if labels are clipped; decrease to give more room to bars.
     property real yAxisWidth: 42
 
-    // Scroll position and viewport width from the parent Flickable.
-    // When set, maxVal is computed only from the currently visible bars
-    // so the Y axis rescales as the user scrolls.
-    property real scrollOffset:  0
-    property real viewportWidth: width
-
-
     onClientBucketsChanged: requestPaint()
     onWidthChanged: requestPaint()
     onHeightChanged: requestPaint()
-    onScrollOffsetChanged: requestPaint()
-    onViewportWidthChanged: requestPaint()
 
     //
     // --- Paint Routine ---
@@ -66,23 +57,11 @@ Canvas {
         if (clientIds.length === 0)
             return
 
+        // Compute max bucket total across all buckets so the Y axis reflects
+        // the full dataset.
         //
-        // Compute max bucket total across the currently visible bars only,
-        // so the Y axis rescales as the user scrolls.
-        //
-        var step = barWidth + barGap
-        var firstVisible = Math.floor(Math.max(0, scrollOffset - yAxisWidth) / step)
-        var lastVisible = Math.min(
-            clientBuckets.length - 1,
-            Math.floor((scrollOffset + viewportWidth - yAxisWidth) / step)
-        )
-        if (firstVisible > lastVisible) {
-            firstVisible = 0
-            lastVisible = clientBuckets.length - 1
-        }
-
         var maxVal = 1
-        for (var j = firstVisible; j <= lastVisible; j++) {
+        for (var j = 0; j < clientBuckets.length; j++) {
             var bj = clientBuckets[j]
             var bt = 0
             for (var cj in bj) bt += bj[cj] || 0
@@ -92,9 +71,14 @@ Canvas {
         //
         // Round maxVal up to the nearest 100 for the axis ceiling.
         //
-        var gridTicks = 4
-        var axisMax = Math.max(100, Math.ceil(maxVal / 100) * 100)
-        var niceStep = axisMax / gridTicks
+        var rawMax = Math.max(100, Math.ceil(maxVal / 100) * 100)
+        var niceStep = rawMax <= 400 ? 100
+                     : rawMax <= 1000 ? 200
+                     : rawMax <= 5000 ? 500
+                     : rawMax <= 10000 ? 1000
+                     : 5000
+        var axisMax = Math.ceil(rawMax / niceStep) * niceStep
+        var gridTicks = axisMax / niceStep
 
         if (axisMax <= 0)
             return

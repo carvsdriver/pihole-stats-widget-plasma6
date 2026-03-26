@@ -296,8 +296,6 @@ PlasmaExtras.Representation {
                     queryBuckets: fullView.queryBucketsFull
                     barWidth: fullView.barWidth
                     barGap: fullView.barGap
-                    scrollOffset: queryFlickable.contentX
-                    viewportWidth: queryFlickable.width
                 }
             }
 
@@ -446,8 +444,6 @@ PlasmaExtras.Representation {
                     clientBuckets: fullView.clientBucketsFull
                     barWidth: fullView.barWidth
                     barGap: fullView.barGap
-                    scrollOffset: clientFlickable.contentX
-                    viewportWidth: clientFlickable.width
                 }
             }
 
@@ -617,8 +613,6 @@ PlasmaExtras.Representation {
                             queryBuckets: fullView.queryBucketsFull
                             barWidth: fullView.barWidth
                             barGap: fullView.barGap
-                            scrollOffset: bothQueryFlickable.contentX
-                            viewportWidth: bothQueryFlickable.width
                         }
                     }
 
@@ -735,8 +729,6 @@ PlasmaExtras.Representation {
                             clientBuckets: fullView.clientBucketsFull
                             barWidth: fullView.barWidth
                             barGap: fullView.barGap
-                            scrollOffset: bothQueryFlickable.contentX
-                            viewportWidth: bothClientFlickable.width
                         }
                     }
 

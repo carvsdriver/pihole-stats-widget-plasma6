@@ -38,8 +38,8 @@ PlasmaExtras.Representation {
     property var clientBucketsFull: []
     property int clientBucketCount: clientBucketsFull ? clientBucketsFull.length : 0
 
-    property int barWidth: 4
-    property int barGap: 1
+    property int barWidth: Kirigami.Units.smallSpacing
+    property int barGap: Math.max(1, Math.round(Kirigami.Units.smallSpacing / 4))
 
     // Natural pixel width of the full graph content
     readonly property int contentNaturalWidth:
@@ -229,13 +229,36 @@ PlasmaExtras.Representation {
             }
         }
 
-        ScrollBar {
+        Item {
             id: queryHScrollBar
             anchors.bottom: parent.bottom
-            anchors.left:   parent.left
-            anchors.right:  parent.right
-            orientation:    Qt.Horizontal
-            policy:         ScrollBar.AsNeeded
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Kirigami.Units.smallSpacing * 2
+            visible: queryFlickable.contentWidth > queryFlickable.width
+
+            Rectangle { anchors.fill: parent; radius: height/2; color: Kirigami.Theme.textColor; opacity: 0.15 }
+
+            Rectangle {
+                id: queryScrollHandle
+                readonly property real contentMax: Math.max(1, queryFlickable.contentWidth - queryFlickable.width)
+                x: (queryFlickable.contentX / contentMax) * (parent.width - width)
+                width: Math.max(Kirigami.Units.gridUnit * 2,
+                                (queryFlickable.width / Math.max(1, queryFlickable.contentWidth)) * parent.width)
+                height: parent.height; radius: height/2
+                color: Kirigami.Theme.textColor; opacity: queryScrollDrag.pressed ? 0.7 : 0.45
+            }
+            MouseArea {
+                id: queryScrollDrag; anchors.fill: parent
+                property real _sx: 0; property real _scx: 0
+                onPressed: function(m) { _sx = m.x; _scx = queryFlickable.contentX }
+                onPositionChanged: function(m) {
+                    if (!pressed) return
+                    var tw = parent.width - queryScrollHandle.width; if (tw <= 0) return
+                    queryFlickable.contentX = Math.max(0, Math.min(queryScrollHandle.contentMax,
+                        _scx + (m.x - _sx) / tw * queryScrollHandle.contentMax))
+                }
+            }
         }
 
         TimeAxis {
@@ -262,8 +285,6 @@ PlasmaExtras.Representation {
             contentHeight: queryFlickable.height
             flickableDirection: Flickable.HorizontalFlick
 
-            ScrollBar.horizontal: queryHScrollBar
-
             Item {
                 width:  queryFlickable.contentWidth
                 height: queryFlickable.height
@@ -279,6 +300,7 @@ PlasmaExtras.Representation {
                     viewportWidth: queryFlickable.width
                 }
             }
+
         }
 
         MouseArea {
@@ -287,7 +309,12 @@ PlasmaExtras.Representation {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: fullView.openAdminConsole()
-
+            onWheel: function(wheel) {
+                var delta = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : -wheel.angleDelta.y
+                queryFlickable.contentX = Math.max(0,
+                    Math.min(queryFlickable.contentWidth - queryFlickable.width,
+                             queryFlickable.contentX - delta))
+            }
             onPositionChanged: function(mouse) {
                 var cx = mouse.x + queryFlickable.contentX
                 if (cx < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
@@ -352,13 +379,36 @@ PlasmaExtras.Representation {
             }
         }
 
-        ScrollBar {
+        Item {
             id: clientHScrollBar
             anchors.bottom: parent.bottom
-            anchors.left:   parent.left
-            anchors.right:  parent.right
-            orientation:    Qt.Horizontal
-            policy:         ScrollBar.AsNeeded
+            anchors.left: parent.left
+            anchors.right: parent.right
+            height: Kirigami.Units.smallSpacing * 2
+            visible: clientFlickable.contentWidth > clientFlickable.width
+
+            Rectangle { anchors.fill: parent; radius: height/2; color: Kirigami.Theme.textColor; opacity: 0.15 }
+
+            Rectangle {
+                id: clientScrollHandle
+                readonly property real contentMax: Math.max(1, clientFlickable.contentWidth - clientFlickable.width)
+                x: (clientFlickable.contentX / contentMax) * (parent.width - width)
+                width: Math.max(Kirigami.Units.gridUnit * 2,
+                                (clientFlickable.width / Math.max(1, clientFlickable.contentWidth)) * parent.width)
+                height: parent.height; radius: height/2
+                color: Kirigami.Theme.textColor; opacity: clientScrollDrag.pressed ? 0.7 : 0.45
+            }
+            MouseArea {
+                id: clientScrollDrag; anchors.fill: parent
+                property real _sx: 0; property real _scx: 0
+                onPressed: function(m) { _sx = m.x; _scx = clientFlickable.contentX }
+                onPositionChanged: function(m) {
+                    if (!pressed) return
+                    var tw = parent.width - clientScrollHandle.width; if (tw <= 0) return
+                    clientFlickable.contentX = Math.max(0, Math.min(clientScrollHandle.contentMax,
+                        _scx + (m.x - _sx) / tw * clientScrollHandle.contentMax))
+                }
+            }
         }
 
         TimeAxis {
@@ -385,8 +435,6 @@ PlasmaExtras.Representation {
             contentHeight: clientFlickable.height
             flickableDirection: Flickable.HorizontalFlick
 
-            ScrollBar.horizontal: clientHScrollBar
-
             Item {
                 width:  clientFlickable.contentWidth
                 height: clientFlickable.height
@@ -402,6 +450,7 @@ PlasmaExtras.Representation {
                     viewportWidth: clientFlickable.width
                 }
             }
+
         }
 
         MouseArea {
@@ -410,7 +459,12 @@ PlasmaExtras.Representation {
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
             onClicked: fullView.openAdminConsole()
-
+            onWheel: function(wheel) {
+                var delta = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : -wheel.angleDelta.y
+                clientFlickable.contentX = Math.max(0,
+                    Math.min(clientFlickable.contentWidth - clientFlickable.width,
+                             clientFlickable.contentX - delta))
+            }
             onPositionChanged: function(mouse) {
                 var cx = mouse.x + clientFlickable.contentX
                 if (cx < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
@@ -436,13 +490,36 @@ PlasmaExtras.Representation {
         visible: !fullView.hasError && fullView.showingBoth
 
         // Shared horizontal scrollbar at the very bottom
-        ScrollBar {
+        Item {
             id: bothHScrollBar
             anchors.bottom: parent.bottom
             anchors.left: parent.left
             anchors.right: parent.right
-            orientation: Qt.Horizontal
-            policy: ScrollBar.AsNeeded
+            height: Kirigami.Units.smallSpacing * 2
+            visible: bothQueryFlickable.contentWidth > bothQueryFlickable.width
+
+            Rectangle { anchors.fill: parent; radius: height/2; color: Kirigami.Theme.textColor; opacity: 0.15 }
+
+            Rectangle {
+                id: bothScrollHandle
+                readonly property real contentMax: Math.max(1, bothQueryFlickable.contentWidth - bothQueryFlickable.width)
+                x: (bothQueryFlickable.contentX / contentMax) * (parent.width - width)
+                width: Math.max(Kirigami.Units.gridUnit * 2,
+                                (bothQueryFlickable.width / Math.max(1, bothQueryFlickable.contentWidth)) * parent.width)
+                height: parent.height; radius: height/2
+                color: Kirigami.Theme.textColor; opacity: bothScrollDrag.pressed ? 0.7 : 0.45
+            }
+            MouseArea {
+                id: bothScrollDrag; anchors.fill: parent
+                property real _sx: 0; property real _scx: 0
+                onPressed: function(m) { _sx = m.x; _scx = bothQueryFlickable.contentX }
+                onPositionChanged: function(m) {
+                    if (!pressed) return
+                    var tw = parent.width - bothScrollHandle.width; if (tw <= 0) return
+                    bothQueryFlickable.contentX = Math.max(0, Math.min(bothScrollHandle.contentMax,
+                        _scx + (m.x - _sx) / tw * bothScrollHandle.contentMax))
+                }
+            }
         }
 
         // Shared time axis sits above the scrollbar
@@ -529,8 +606,6 @@ PlasmaExtras.Representation {
                     contentHeight: bothQueryFlickable.height
                     flickableDirection: Flickable.HorizontalFlick
 
-                    ScrollBar.horizontal: bothHScrollBar
-
                     Item {
                         width: bothQueryFlickable.contentWidth
                         height: bothQueryFlickable.height
@@ -546,6 +621,7 @@ PlasmaExtras.Representation {
                             viewportWidth: bothQueryFlickable.width
                         }
                     }
+
                 }
 
                 MouseArea {
@@ -554,7 +630,12 @@ PlasmaExtras.Representation {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: fullView.openAdminConsole()
-
+                    onWheel: function(wheel) {
+                        var delta = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : -wheel.angleDelta.y
+                        bothQueryFlickable.contentX = Math.max(0,
+                            Math.min(bothQueryFlickable.contentWidth - bothQueryFlickable.width,
+                                     bothQueryFlickable.contentX - delta))
+                    }
                     onPositionChanged: function(mouse) {
                         var cx = mouse.x + bothQueryFlickable.contentX
                         if (cx < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }
@@ -658,6 +739,7 @@ PlasmaExtras.Representation {
                             viewportWidth: bothClientFlickable.width
                         }
                     }
+
                 }
 
                 MouseArea {
@@ -666,7 +748,12 @@ PlasmaExtras.Representation {
                     hoverEnabled: true
                     cursorShape: Qt.PointingHandCursor
                     onClicked: fullView.openAdminConsole()
-
+                    onWheel: function(wheel) {
+                        var delta = wheel.angleDelta.x !== 0 ? wheel.angleDelta.x : -wheel.angleDelta.y
+                        bothQueryFlickable.contentX = Math.max(0,
+                            Math.min(bothQueryFlickable.contentWidth - bothQueryFlickable.width,
+                                     bothQueryFlickable.contentX - delta))
+                    }
                     onPositionChanged: function(mouse) {
                         var cx = mouse.x + bothQueryFlickable.contentX
                         if (cx < fullView.yAxisWidth) { graphTooltip.graphTooltipItems = []; return }

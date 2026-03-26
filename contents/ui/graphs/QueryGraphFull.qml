@@ -23,8 +23,6 @@ Canvas {
     // Increase if labels are clipped; decrease to give more room to bars.
     property real yAxisWidth: 42
 
-    property real dpr: Screen.devicePixelRatio
-
     // Scroll position and viewport width from the parent Flickable.
     // When set, maxVal is computed only from the currently visible bars
     // so the Y axis rescales as the user scrolls.
@@ -45,10 +43,7 @@ Canvas {
             return
 
         var ctx = getContext("2d")
-        queryGraph.canvasSize = Qt.size(width * dpr, height * dpr)
-
         ctx.reset()
-        ctx.scale(dpr, dpr)
         ctx.clearRect(0, 0, width, height)
 
         //

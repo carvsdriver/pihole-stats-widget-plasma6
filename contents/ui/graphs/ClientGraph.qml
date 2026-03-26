@@ -19,8 +19,6 @@ Canvas {
     property real barWidth: 4
     property real barGap:   1
 
-    property real dpr: Screen.devicePixelRatio
-
     // Full bucket dataset used only for computing client color rankings.
     // Defaults to clientBuckets so the graph works standalone, but should
     // be set to the full history so compact and full views share the same
@@ -76,10 +74,7 @@ Canvas {
     //
     onPaint: {
         var ctx = getContext("2d")
-        graph.canvasSize = Qt.size(width * dpr, height * dpr)
-
         ctx.reset()
-        ctx.scale(dpr, dpr)
         ctx.clearRect(0, 0, width, height)
 
         var step  = barWidth + barGap

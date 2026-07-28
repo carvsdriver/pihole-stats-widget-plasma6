@@ -37,6 +37,35 @@ var lastError = ""          // "" or "error"
 // FullView will later use this
 var lastErrorDetail = ""    // "network_error", "invalid_credentials", "bad_request", "seats_exceeded", etc.
 
+// loginRetryTimer is a Timer dynamically created (Qt.createQmlObject) as a
+// child of the widget's root item. If Plasma tears down and recreates that
+// root item (e.g. after a network hiccup forces a reload), the Timer is
+// destroyed but this singleton's reference to it goes stale. Calling a
+// method on a destroyed QML object throws, so any stale access is guarded
+// here and clears the reference, letting setupRetryTimers() lazily recreate
+// a fresh Timer against the current root item on the next start() call.
+function stopRetryTimer() {
+    if (!loginRetryTimer) return
+    try {
+        loginRetryTimer.stop()
+    } catch (e) {
+        console.log("[SessionManager] loginRetryTimer was stale, dropping it:", e)
+        loginRetryTimer = null
+        retryTimersInitialized = false
+    }
+}
+
+function startRetryTimer() {
+    if (!loginRetryTimer) return
+    try {
+        loginRetryTimer.start()
+    } catch (e) {
+        console.log("[SessionManager] loginRetryTimer was stale, dropping it:", e)
+        loginRetryTimer = null
+        retryTimersInitialized = false
+    }
+}
+
 // Update both JS vars and reactive QML properties
 function setError(error, detail) {
     lastError = error
@@ -95,7 +124,7 @@ function invalidateSession() {
         loginRetryActive = true
         loginRetryCount = 0
 
-        if (loginRetryTimer) loginRetryTimer.start()
+        startRetryTimer()
     }
 }
 
@@ -114,7 +143,7 @@ function forceReset() {
     loginRetryActive = false
     loginRetryCount  = 0
 
-    if (loginRetryTimer) loginRetryTimer.stop()
+    stopRetryTimer()
 
     if (plasmoidRef) {
         plasmoidRef.configuration.sessionSid     = ""
@@ -191,7 +220,7 @@ function doLogin(isRetry) {
                 loginRetryActive = true
                 loginRetryCount = 0
 
-                if (loginRetryTimer) loginRetryTimer.start()
+                startRetryTimer()
             }
             return
         }
@@ -207,7 +236,7 @@ function doLogin(isRetry) {
             sessionValid = false
 
             loginRetryActive = false
-            if (loginRetryTimer) loginRetryTimer.stop()
+            stopRetryTimer()
 
             if (onLoginFailure)
                 onLoginFailure("invalid_credentials")
@@ -228,7 +257,7 @@ function doLogin(isRetry) {
                 loginRetryActive = true
                 loginRetryCount = 0
 
-                if (loginRetryTimer) loginRetryTimer.start()
+                startRetryTimer()
             }
             return
         }
@@ -251,7 +280,7 @@ function doLogin(isRetry) {
 
         loginRetryActive = false
         loginRetryCount = 0
-        if (loginRetryTimer) loginRetryTimer.stop()
+        stopRetryTimer()
 
         if (onLoginSuccess)
             onLoginSuccess(sid, csrf)
@@ -312,7 +341,7 @@ function setupRetryTimers() {
         loginRetryCount++
         if (loginRetryCount >= MAX_RETRIES) {
             loginRetryActive = false
-            if (loginRetryTimer) loginRetryTimer.stop()
+            stopRetryTimer()
             if (onLoginFailure)
                 onLoginFailure("retry_exhausted")
             return

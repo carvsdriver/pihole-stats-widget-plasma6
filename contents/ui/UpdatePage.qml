@@ -10,7 +10,7 @@ import "../code/Updater.js" as Updater
 Item {
     id: updatePage
 
-    readonly property string installedVersion: plasmoid.metaData.version
+    readonly property string installedVersion: plasmoid ? plasmoid.metaData.version : ""
 
     // "" | "checking" | "upToDate" | "available" | "installing" | "installed" | "error"
     property string updateStatus: ""

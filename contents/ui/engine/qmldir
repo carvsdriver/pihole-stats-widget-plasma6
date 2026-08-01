@@ -1,1 +1,2 @@
 singleton Engine 1.0 Engine.qml
+singleton UpdateChecker 1.0 UpdateChecker.qml

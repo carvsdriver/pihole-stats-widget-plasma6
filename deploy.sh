@@ -50,6 +50,12 @@ plasmashell --replace &>/dev/null &
 VERSION=$(grep -oP '"Version":\s*"\K[^"]+' metadata.json)
 echo "Creating deployable package (v${VERSION})..."
 mkdir -p releases
-zip -r "releases/pihole-widget-kde-${VERSION}.plasmoid" metadata.json contents/
+PACKAGE="releases/pihole-widget-kde-${VERSION}.plasmoid"
+rm -f "$PACKAGE"
+zip -r "$PACKAGE" metadata.json contents/
+
+# Published alongside the package so the in-widget updater (contents/code/Updater.js)
+# can verify the download before installing it.
+sha256sum "$PACKAGE" | cut -d' ' -f1 > "${PACKAGE}.sha256"
 
 echo "=== Done ==="

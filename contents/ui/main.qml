@@ -169,6 +169,7 @@ PlasmoidItem {
     //
     Component.onCompleted: {
         startupComplete = true
+        Engine.UpdateChecker.start(plasmoid.metaData.version)
         if (plasmoid.configuration.configured === true) {
             Engine.Engine.start(
                 plasmoid.configuration.apiurl,

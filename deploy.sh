@@ -52,7 +52,24 @@ echo "Creating deployable package (v${VERSION})..."
 mkdir -p releases
 PACKAGE="releases/pihole-widget-kde-${VERSION}.plasmoid"
 rm -f "$PACKAGE"
-zip -r "$PACKAGE" metadata.json contents/
+
+if command -v zip >/dev/null 2>&1; then
+    zip -r "$PACKAGE" metadata.json contents/
+else
+    # zip isn't always available (e.g. not installed by default on Arch); fall
+    # back to Python's zipfile module, which produces an equivalent archive.
+    echo "zip not found, falling back to Python's zipfile module..."
+    python3 -c "
+import zipfile, os, sys
+
+package = sys.argv[1]
+with zipfile.ZipFile(package, 'w', zipfile.ZIP_DEFLATED) as zf:
+    zf.write('metadata.json')
+    for root, dirs, files in os.walk('contents'):
+        for f in files:
+            zf.write(os.path.join(root, f))
+" "$PACKAGE"
+fi
 
 # Published alongside the package so the in-widget updater (contents/code/Updater.js)
 # can verify the download before installing it.

@@ -19,7 +19,6 @@ var loginCooldownSeconds = 5
 // Retry system
 var loginRetryActive = false
 var loginRetryCount = 0
-var MAX_RETRIES = 10
 var retryTimersInitialized = false
 
 var loginRetryTimer = null
@@ -339,13 +338,7 @@ function setupRetryTimers() {
 
     loginRetryTimer.triggered.connect(() => {
         loginRetryCount++
-        if (loginRetryCount >= MAX_RETRIES) {
-            loginRetryActive = false
-            stopRetryTimer()
-            if (onLoginFailure)
-                onLoginFailure("retry_exhausted")
-            return
-        }
+        console.log("[SessionManager] Retry login attempt", loginRetryCount)
         performLogin(true)
     })
 }

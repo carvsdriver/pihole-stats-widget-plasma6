@@ -30,7 +30,7 @@ An Unofficial KDE Plasma 6 panel widget that displays live Pihole DNS query stat
 
 1. Clone the repository:
    ```bash
-   git clone https://bitbucket.org/carvsdriver/pihole-stats-widget-plasma6.git
+   git clone https://github.com/carvsdriver/pihole-stats-widget-plasma6.git
    cd pihole-stats-widget-plasma6
    ```
 

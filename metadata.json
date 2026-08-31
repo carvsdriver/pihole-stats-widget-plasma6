@@ -13,8 +13,8 @@
         "Description": "Unofficial Plasma 6 widget for Pi-hole statistics",
         "Version": "1.3.2",
         "License": "GPL-3.0-or-later",
-        "Website": "https://bitbucket.org/carvsdriver/pihole-stats-widget-plasma6",
-        "BugReportUrl": "https://bitbucket.org/carvsdriver/pihole-stats-widget-plasma6/issues",
+        "Website": "https://github.com/carvsdriver/pihole-stats-widget-plasma6",
+        "BugReportUrl": "https://github.com/carvsdriver/pihole-stats-widget-plasma6/issues",
         "Authors": [
             {
                 "Name": "Dave Carey",

@@ -3,7 +3,7 @@ import QtQuick
 import org.kde.notification
 import "../../code/Updater.js" as Updater
 
-// Checks Bitbucket for a newer released version once at startup and once a
+// Checks GitHub for a newer released version once at startup and once a
 // day thereafter, and raises a desktop notification when one is found.
 // Installing remains a manual, explicit action on the widget's Updates
 // config page — this singleton only ever checks and notifies.

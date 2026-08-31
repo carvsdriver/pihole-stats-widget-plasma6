@@ -1,19 +1,19 @@
 //
 // Updater.js
 //
-// Checks Bitbucket for a newer released version of the widget. No git
+// Checks GitHub for a newer released version of the widget. No git
 // dependency: reads metadata.json straight from the repo's default branch
-// via Bitbucket's REST API, and (for installing) points at the matching
+// via GitHub's raw content host, and (for installing) points at the matching
 // .plasmoid package that's committed under releases/.
 //
 
 const REPO_OWNER = "carvsdriver";
 const REPO_SLUG  = "pihole-stats-widget-plasma6";
-const BRANCH     = "master";
+const BRANCH     = "main";
 
 const METADATA_URL =
-    "https://api.bitbucket.org/2.0/repositories/" + REPO_OWNER + "/" + REPO_SLUG +
-    "/src/" + BRANCH + "/metadata.json";
+    "https://raw.githubusercontent.com/" + REPO_OWNER + "/" + REPO_SLUG +
+    "/" + BRANCH + "/metadata.json";
 
 const VERSION_RE = /^[0-9]+\.[0-9]+\.[0-9]+[a-zA-Z]?$/;
 const HASH_RE = /^[0-9a-f]{64}$/i;
@@ -54,14 +54,14 @@ function compareVersions(a, b) {
 // since this string ends up embedded in a shell command.
 function packageDownloadUrl(version) {
     if (!isValidVersion(version)) return null;
-    return "https://bitbucket.org/" + REPO_OWNER + "/" + REPO_SLUG + "/raw/" + BRANCH +
+    return "https://raw.githubusercontent.com/" + REPO_OWNER + "/" + REPO_SLUG + "/" + BRANCH +
            "/releases/pihole-widget-kde-" + version + ".plasmoid";
 }
 
 // URL of the sha256 checksum file published alongside each release package.
 function checksumDownloadUrl(version) {
     if (!isValidVersion(version)) return null;
-    return "https://bitbucket.org/" + REPO_OWNER + "/" + REPO_SLUG + "/raw/" + BRANCH +
+    return "https://raw.githubusercontent.com/" + REPO_OWNER + "/" + REPO_SLUG + "/" + BRANCH +
            "/releases/pihole-widget-kde-" + version + ".plasmoid.sha256";
 }
 
@@ -130,7 +130,7 @@ function checkForUpdate(localVersion, callback) {
         if (xhr.readyState !== XMLHttpRequest.DONE) return;
 
         if (xhr.status !== 200) {
-            callback({ ok: false, error: "Could not reach Bitbucket (HTTP " + xhr.status + ")" });
+            callback({ ok: false, error: "Could not reach GitHub (HTTP " + xhr.status + ")" });
             return;
         }
 
@@ -139,7 +139,7 @@ function checkForUpdate(localVersion, callback) {
 
         const remoteVersion = parsed && parsed.KPlugin && parsed.KPlugin.Version;
         if (!isValidVersion(remoteVersion)) {
-            callback({ ok: false, error: "Unexpected response from Bitbucket" });
+            callback({ ok: false, error: "Unexpected response from GitHub" });
             return;
         }
 
